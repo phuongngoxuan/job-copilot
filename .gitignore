@@ -1,0 +1,32 @@
+# secrets
+.env
+.env.*
+!.env.example
+backend/token.json
+backend/credentials.json
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# node
+node_modules/
+dist/
+frontend/test-results/
+frontend/playwright-report/
+
+# app data
+media/
+backups/
+logs/
+models/
+
+# agent
+STOP
+.claude/settings.local.json

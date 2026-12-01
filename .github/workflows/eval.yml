@@ -1,0 +1,32 @@
+name: LLM eval
+
+# Chạy eval thật (gọi Claude API) CHỈ khi prompt hoặc code trích xuất thay đổi.
+# Fail nếu bất kỳ trường nào giảm quá 3 điểm % so với evals/baseline.json.
+
+on:
+  pull_request:
+    paths:
+      - "backend/app/ai/prompts/**"
+      - "backend/app/ai/extract.py"
+      - "backend/app/ai/fit.py"
+      - "backend/evals/**"
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - working-directory: backend
+        run: uv sync --frozen
+      - name: Run extraction eval vs baseline
+        working-directory: backend
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: uv run python -m evals.run_extract_eval --compare evals/baseline.json --max-drop 0.03 --report evals/reports/ci-latest.md
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: backend/evals/reports/ci-latest.md

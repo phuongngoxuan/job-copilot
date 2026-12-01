@@ -1,0 +1,366 @@
+# Backlog — Job Copilot
+
+> Đây là **kế hoạch thực thi** cho agent và người. Agent làm theo skill `implement-task`.
+> Thiết kế kỹ thuật: `docs/design.md` (DB mục 6, API mục 7, AI mục 8). UI: `docs/ui-spec.md`.
+
+## Cách đọc
+- **Status:** `todo` → `doing` → `review` (đã mở PR) → `done` (đã merge) · `blocked`
+- **Owner:** `agent` (vòng lặp tự động làm) · `human` (bạn tự làm để học — agent bỏ qua) · `pair` (làm cùng nhau trong phiên tương tác)
+- **Size:** S (≤ 1 phiên agent) · M (1–2 phiên) · L (nên tách)
+- Agent chọn task `todo` + `agent` đầu tiên có mọi Deps `done`. Thứ tự trong file = thứ tự ưu tiên.
+- Mỗi task có **Acceptance** (điều kiện nghiệm thu) — mỗi dòng phải có test hoặc screenshot chứng minh.
+- Agent cập nhật `Status` trong PR của chính task đó. Người cập nhật `done` khi PR merge (hoặc agent ở task kế tiếp).
+
+---
+
+## SPRINT P — Lập kế hoạch (01/12 – 01/12/2026)
+
+### P-01 · Định hướng sản phẩm & plan đầu tiên
+- **Status:** done · **Owner:** pair · **Deps:** — · **Size:** S
+- **Làm:** chọn sản phẩm Job Copilot; thiết kế kiến trúc, DB, API, phần AI (structured output, RAG lai, eval), voice và RAG đa phương thức.
+- **Kết quả:** `docs/design.md`
+
+### P-02 · Review plan & plan hiện hành
+- **Status:** done · **Owner:** pair · **Deps:** P-01 · **Size:** S
+- **Làm:** review thẳng thắn (kỹ năng, domain AI, lương, dùng thật, mức production); 12 tiêu chí người dùng U1–U12; learning gates; lộ trình có tìm việc từ tuần 0 và tính lịch Tết.
+- **Kết quả:** plan cá nhân (không nằm trong repo)
+
+### P-03 · Hệ thống agent (harness)
+- **Status:** done · **Owner:** pair · **Deps:** P-02 · **Size:** M
+- **Làm:** CLAUDE.md; `.claude/settings.json` (allow/ask/deny); 4 hook (guard_bash, protect_files, post_edit_check, stop_gate) — đã chạy thử chặn đúng; subagent code-reviewer, ui-reviewer; skill implement-task, prompt-change, ui-work, explain-back; CI, AI review + auto-merge, eval gate; agent-loop.ps1; pre-commit.
+- **Kết quả:** `.claude/`, `.github/`, `scripts/`
+
+### P-04 · Spec thực thi + UI + roadmap trực quan
+- **Status:** done · **Owner:** pair · **Deps:** P-03 · **Size:** M
+- **Làm:** backlog có acceptance criteria; `docs/ui-spec.md` (design tokens, 12 màn hình); bản đồ hành trình và bảng task (nằm ngoài repo, sinh từ backlog này).
+- **Kết quả:** `docs/tasks/backlog.md`, `docs/ui-spec.md`
+
+---
+
+## SPRINT 0 — Nền móng (02/12 – 13/12/2026)
+
+### T-000 · Setup môi trường & GitHub
+- **Status:** doing · **Owner:** pair · **Deps:** P-04 · **Size:** M
+- **Làm:** (chi tiết lệnh trong plan cá nhân, mục 8.4) — Claude làm cùng bạn từng bước:
+  1. ✅ Kiểm tra công cụ (02/12): có Python 3.13, Node 24, uv 0.13, Git 2.42, Docker Desktop 24.0, WSL2 + Ubuntu, ảo hoá đang chạy (hypervisor bật). Còn thiếu: GitHub CLI, pre-commit, Claude Code CLI. Lưu ý: ổ C còn ~26 GB (dữ liệu Docker nằm ở ổ C)
+  2. `git init`, commit đầu tiên, `pre-commit install`
+  3. `gh auth login` → tạo repo public `job-copilot` và push
+  4. Secrets: `claude setup-token` → `CLAUDE_CODE_OAUTH_TOKEN`; API key Console (spend limit 10 USD) → `ANTHROPIC_API_KEY`
+  5. Tạo 4 labels
+  6. Settings web: Allow auto-merge, Auto-delete branches, branch protection cho `main`
+  7. Thử hàng rào: yêu cầu agent push main / đọc .env / sửa CLAUDE.md → phải bị chặn
+  8. Đo baseline U1: bấm giờ lọc 20 JD bằng tay (3 ngày)
+- **Acceptance:**
+  - [ ] `claude`, `uv`, `node`, `docker`, `gh`, `pre-commit` chạy được
+  - [ ] Repo GitHub public có các file trong thư mục này; `pre-commit install` đã chạy
+  - [ ] Secrets: `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY`
+  - [ ] Labels: `auto-merge`, `ai-approved`, `ai-changes-requested`, `needs-human`
+  - [ ] Branch protection main: bắt buộc PR, bắt buộc checks `backend`, `frontend`, `secrets`; bật "Allow auto-merge"
+
+### T-001 · Khung backend FastAPI
+- **Status:** todo · **Owner:** agent · **Deps:** T-000 · **Size:** S
+- **Files:** `backend/pyproject.toml`, `backend/app/main.py`, `backend/app/core/{config,logging}.py`, `backend/tests/test_health.py`, `.env.example`
+- **Làm:** `uv init`; deps: fastapi, uvicorn[standard], pydantic-settings, sqlalchemy, psycopg[binary], alembic, anthropic, httpx; dev: pytest, pytest-asyncio, pytest-cov, ruff, mypy. Cấu hình ruff (line 110, rule E,F,I,B,UP,SIM) và mypy (strict cho `app/`). `GET /health` trả `{status, version, db}`. Config đọc: `DATABASE_URL`, `ANTHROPIC_API_KEY`, `MODEL_FAST=claude-haiku-5-5`, `MODEL_SMART=claude-sonnet-5-5`, `APP_PASSWORD`, `AI_DAILY_BUDGET_USD=1.0`, `USD_VND_RATE`.
+- **Acceptance:**
+  - [ ] `uv run uvicorn app.main:app` chạy; `/health` 200; `/docs` hiển thị OpenAPI
+  - [ ] ruff, mypy, pytest pass; CI job `backend` xanh
+  - [ ] Log dạng JSON một dòng (time, level, logger, msg, request_id)
+
+### T-002 · Database, migration, docker-compose dev
+- **Status:** todo · **Owner:** agent · **Deps:** T-001 · **Size:** S
+- **Files:** `docker-compose.dev.yml`, `backend/app/db/{session,base}.py`, `backend/alembic/*`, `backend/tests/conftest.py`
+- **Làm:** image `pgvector/pgvector:pg16`; migration đầu bật extension `vector`. Fixture `db_session` dùng DB test riêng, mỗi test chạy trong transaction rollback. `/health` báo `db: ok|error`.
+- **Acceptance:**
+  - [ ] `docker compose -f docker-compose.dev.yml up -d` + `alembic upgrade head` chạy sạch; `downgrade -1` rồi `upgrade` lại được
+  - [ ] Test chứng minh 2 test liên tiếp không thấy dữ liệu của nhau
+
+### T-003 · Khung frontend + design system nền
+- **Status:** todo · **Owner:** agent · **Deps:** T-000 · **Size:** M
+- **Files:** `frontend/**`
+- **Làm:** Vite + React 18 + TS strict; Tailwind; shadcn/ui init với token theo `ui-spec.md` mục 2 (light + dark); font Be Vietnam Pro; react-router; TanStack Query; sonner; lucide. Layout shell (sidebar + topbar) theo ui-spec mục 3, các trang rỗng có empty state. Theme toggle. Scripts: `dev`, `build`, `lint`, `typecheck`, `test` (vitest), Playwright config + `tests/visual/shell.spec.ts` chụp 4 ảnh. Proxy `/api` → backend.
+- **Acceptance:**
+  - [ ] Sidebar đủ mục ui-spec 3; điều hướng được; thu gọn được; mobile thành drawer
+  - [ ] Light/dark đúng token; không có mã màu hex trong `src/**/*.tsx`
+  - [ ] lint, typecheck, test, build pass; `ui-reviewer` APPROVE 4 ảnh shell
+
+### T-004 · AI client wrapper + nhật ký chi phí
+- **Status:** todo · **Owner:** agent · **Deps:** T-002 · **Size:** M
+- **Files:** `backend/app/ai/client.py`, `backend/app/db/models.py` (bảng `ai_calls`), migration, `backend/tests/fakes.py`, `backend/tests/test_ai_client.py`
+- **Làm:** hàm `call(task, model, system, messages, tools=None, tool_choice=None, prompt_version, max_tokens)`; retry 3 lần (backoff 1s/2s/4s) với 429/5xx/timeout; timeout 60s; ghi `ai_calls` (token vào/ra/cache, cost tính từ bảng giá trong config, latency, success, error). Hỗ trợ `cache_control` cho system prompt. **Budget guard:** tổng chi phí hôm nay ≥ `AI_DAILY_BUDGET_USD` → raise `BudgetExceeded`. Fixture `fake_llm` trả response định sẵn theo `task`.
+- **Acceptance:**
+  - [ ] Test: retry khi 529/timeout rồi thành công; hết retry → lỗi có thông điệp rõ
+  - [ ] Test: mỗi lần gọi ghi đúng 1 dòng `ai_calls` (cả khi lỗi)
+  - [ ] Test: vượt budget → `BudgetExceeded`, không gọi API
+  - [ ] Không file nào khác import `anthropic` (test grep)
+
+### T-005 · Hạ tầng test & dữ liệu mẫu
+- **Status:** todo · **Owner:** agent · **Deps:** T-002, T-003 · **Size:** S
+- **Files:** `backend/app/scripts/seed.py`, `backend/tests/data/jds/*.txt` (10 JD mẫu ẩn danh, VN + EN), `frontend/tests/visual/helpers.ts`
+- **Acceptance:**
+  - [ ] `uv run python -m app.scripts.seed` tạo 30 job + profile + 5 story + 8 application (dữ liệu giả hợp lý)
+  - [ ] Helper Playwright `snap(page, name)` chụp 1280/375 × light/dark
+
+---
+
+## SPRINT 1 — Nhập & phân tích JD (14/12 – 27/12/2026)
+
+### T-010 · Model `jobs` + skill normalizer
+- **Status:** todo · **Owner:** agent · **Deps:** T-002 · **Size:** S
+- **Files:** `db/models.py`, migration, `services/skill_normalizer.py`, tests
+- **Làm:** bảng `jobs` theo design mục 6.1 (+ `status` saved/ignored/new, `ingest_status` pending/done/failed). Normalizer ~80 alias (design 6.2), hàm `normalize(list[str]) -> list[str]` (lowercase, bỏ trùng, giữ thứ tự).
+- **Acceptance:**
+  - [ ] Index GIN cho `skills_required`, `search_tsv`; trigger hoặc cột generated cập nhật `search_tsv`
+  - [ ] ≥ 15 test cho normalizer (ReactJS/React.js/react → react, Node/NodeJS → nodejs, k8s…)
+
+### T-011 · Trích xuất JD bằng tool use (prompt v1)
+- **Status:** todo · **Owner:** agent · **Deps:** T-004, T-010 · **Size:** M
+- **Files:** `ai/schemas.py`, `ai/extract.py`, `ai/prompts/extract_jd_v1.md`, tests
+- **Làm:** theo design mục 8.2. Tool `save_job_extraction` từ schema Pydantic, `tool_choice` bắt buộc. Validate lỗi → gửi lại 1 lần kèm lỗi. Quy đổi USD → triệu VND bằng code.
+- **Acceptance:**
+  - [ ] Test với `fake_llm`: output hợp lệ → `JobExtraction`; output sai schema → retry 1 lần → vẫn sai → `ExtractionError`
+  - [ ] Test quy đổi: "Up to 2000$" → salary_max đúng theo `USD_VND_RATE`; "Thoả thuận" → null
+  - [ ] Script `uv run python -m app.scripts.try_extract tests/data/jds/01.txt` in kết quả (chạy tay với API thật)
+
+### T-012 · Lấy nội dung URL an toàn (chống SSRF)
+- **Status:** todo · **Owner:** agent · **Deps:** T-001 · **Size:** S
+- **Files:** `ingest/url_fetch.py`, tests
+- **Làm:** httpx (timeout 10s, tối đa 3 redirect, giới hạn 2MB, chỉ http/https) + trafilatura. Resolve DNS và **chặn IP private/loopback/link-local/metadata** (kể cả sau redirect). Trang cần đăng nhập/trống → `FetchError("Hãy dán nội dung JD")`.
+- **Acceptance:**
+  - [ ] Test chặn: `http://127.0.0.1`, `http://169.254.169.254`, `http://10.0.0.1`, `file:///etc/passwd`, redirect tới IP nội bộ
+  - [ ] Test trích text từ HTML mẫu
+
+### T-013 · Service & API nhập JD
+- **Status:** todo · **Owner:** agent · **Deps:** T-011, T-012 · **Size:** M
+- **Files:** `services/job_service.py`, `api/jobs.py`, `schemas/job.py`, tests
+- **Làm:** `POST /api/jobs {text?|url?}`: chuẩn hoá text → sha256 → trùng thì trả 409 kèm id cũ → extract → normalize skills → lưu. `GET /api/jobs` (lọc: q, min_score, level, work_mode, skill, status, source; phân trang; sắp xếp), `GET /api/jobs/{id}`, `PATCH /api/jobs/{id}` (status), `DELETE`. Lỗi AI → vẫn lưu JD với `ingest_status=failed`, trả 202 kèm thông báo.
+- **Acceptance:**
+  - [ ] Test mỗi endpoint (thành công + lỗi); trùng JD → 409
+  - [ ] Claude lỗi/hết budget → JD vẫn được lưu `failed`, có endpoint `POST /api/jobs/{id}/reanalyze`
+  - [ ] Text > 30.000 ký tự → 413
+
+### T-014 · Chống prompt injection
+- **Status:** todo · **Owner:** agent · **Deps:** T-011 · **Size:** S
+- **Files:** `ai/prompts/*`, `ai/guard.py`, `tests/test_prompt_injection.py`, `tests/data/jds/injection_*.txt`
+- **Làm:** mọi dữ liệu ngoài bọc XML; system prompt nêu rõ coi là dữ liệu; `guard.py` phát hiện mẫu đáng ngờ ("ignore previous instructions", "bỏ qua hướng dẫn", "system:") → gắn red flag "JD chứa chỉ dẫn lạ" (không chặn).
+- **Acceptance:**
+  - [ ] 5 JD injection mẫu (VN + EN): output vẫn đúng schema, không chứa nội dung bị tiêm vào các trường; có red flag
+  - [ ] PR có mục giải thích cách phòng thủ (để dùng khi phỏng vấn)
+
+### T-015 · UI Inbox
+- **Status:** todo · **Owner:** agent · **Deps:** T-013, T-003 · **Size:** M
+- **Làm:** theo ui-spec 4.2: bộ lọc (đồng bộ URL query), bảng, badge điểm, panel chi tiết bên phải, phím J/K/S/X/Enter, chọn nhiều + hành động hàng loạt, mobile dạng thẻ.
+- **Acceptance:**
+  - [ ] Lọc/sắp xếp/phân trang hoạt động với dữ liệu seed; reload giữ bộ lọc
+  - [ ] Test vitest cho hook lọc; Playwright: lọc theo kỹ năng, mở panel bằng bàn phím
+  - [ ] `ui-reviewer` APPROVE
+
+### T-016 · UI Thêm JD (text / URL)
+- **Status:** todo · **Owner:** agent · **Deps:** T-015 · **Size:** S
+- **Làm:** ui-spec 4.3 (tab Ảnh để disabled "sắp có"). Phím `N`. Tiến trình theo bước. 409 → mở JD cũ.
+- **Acceptance:**
+  - [ ] Playwright: dán text → thấy JD mới ở đầu Inbox; URL lỗi → thông báo gợi ý dán text
+
+### T-017 · UI Chi tiết JD
+- **Status:** todo · **Owner:** agent · **Deps:** T-015 · **Size:** M
+- **Làm:** ui-spec 4.4 (phần điểm thành phần hiển thị "—" cho tới khi có scoring).
+- **Acceptance:**
+  - [ ] Red flag hover thấy trích dẫn; JD gốc thu gọn/mở; nút trạng thái hoạt động
+  - [ ] `ui-reviewer` APPROVE
+
+---
+
+## SPRINT 2 — Phù hợp, theo dõi, thị trường (28/12/2026 – 10/01/2027)
+
+### T-020 · Profile API + UI Cài đặt (phần Profile)
+- **Status:** todo · **Owner:** agent · **Deps:** T-013 · **Size:** M
+- **Làm:** bảng `profile` (design 6.1), `GET/PUT /api/profile`; UI ui-spec 4.12 phần Profile: kỹ năng có mức 1–5 (autocomplete từ normalizer), lương, địa điểm, loại công ty, dealbreakers; dán CV text.
+- **Acceptance:** [ ] Lưu/đọc đúng; validate lương > 0; kỹ năng được normalize khi lưu · [ ] `ui-reviewer` APPROVE
+
+### T-021 · Chấm điểm rule-based — **BẠN TỰ VIẾT**
+- **Status:** todo · **Owner:** human · **Deps:** T-020 · **Size:** M
+- **Files:** `services/scoring.py`, `tests/test_scoring.py`
+- **Làm:** theo design 8.3. Hàm thuần `score(job, profile, weights) -> ScoreBreakdown` (từng thành phần + tổng + lý do). Viết ≥ 10 test trước. Nhờ Claude review sau khi xong (không nhờ viết).
+- **Acceptance:** [ ] 10 test pass · [ ] Bạn giải thích được mọi dòng · [ ] Dealbreaker → 0
+
+### T-022 · Tích hợp điểm vào luồng JD + UI điểm thành phần
+- **Status:** todo · **Owner:** agent · **Deps:** T-021, T-017 · **Size:** S
+- **Làm:** gọi `scoring.score` khi tạo/phân tích lại JD và khi profile đổi (job nền chấm lại toàn bộ). UI chi tiết: biểu đồ điểm thành phần. Cài đặt: slider trọng số + xem trước 10 JD.
+- **Acceptance:** [ ] Đổi profile → điểm cập nhật · [ ] Test tích hợp
+
+### T-023 · Phân tích phù hợp bằng Sonnet
+- **Status:** todo · **Owner:** agent · **Deps:** T-022 · **Size:** M
+- **Files:** `ai/fit.py`, `ai/prompts/fit_analysis_v1.md`
+- **Làm:** design 8.3: chỉ chạy khi rule_score ≥ 50; profile để trong system có cache; output `{score, strengths, gaps, advice, should_apply}`; final = 0.6 rule + 0.4 ai. UI: khối "Phân tích phù hợp".
+- **Acceptance:** [ ] rule < 50 → không gọi LLM (test) · [ ] `ai_calls` cho thấy cache hit từ lần gọi thứ 2 (test với fake ghi nhận cache_control)
+
+### T-024 · Tracker API
+- **Status:** todo · **Owner:** agent · **Deps:** T-013 · **Size:** S
+- **Làm:** bảng `applications` + `application_events` (lịch sử đổi trạng thái); CRUD; `GET /api/applications/funnel` (số lượng + tỉ lệ chuyển đổi).
+- **Acceptance:** [ ] Mỗi lần đổi status ghi 1 event · [ ] Funnel đúng với dữ liệu test
+
+### T-025 · UI Tracker (Kanban)
+- **Status:** todo · **Owner:** agent · **Deps:** T-024 · **Size:** M
+- **Làm:** ui-spec 4.5: dnd-kit, optimistic update + hoàn tác, toggle bảng, phễu mini, cảnh báo > 14 ngày.
+- **Acceptance:** [ ] Playwright kéo thẻ đổi cột, reload vẫn đúng · [ ] `ui-reviewer` APPROVE
+
+### T-026 · API thống kê + UI Thị trường
+- **Status:** todo · **Owner:** agent · **Deps:** T-013 · **Size:** M
+- **Làm:** `/api/stats/skills`, `/skills/trend`, `/work-mode`, `/company-type`, `/ai-cost`. UI ui-spec 4.6 + thẻ "Nên học tiếp".
+- **Acceptance:** [ ] Test SQL với dữ liệu seed cho kết quả biết trước · [ ] `ui-reviewer` APPROVE
+
+### T-027 · Lương thị trường + "Giá của bạn"
+- **Status:** todo · **Owner:** agent · **Deps:** T-026, T-020 · **Size:** M
+- **Làm:** `/api/stats/salary?level=&skill=` (P25/P50/P75, n); `/api/stats/my-market-rate` (lọc JD cùng level, khớp ≥ 50% kỹ năng của bạn). UI ui-spec 4.7 (chưa có phần đàm phán).
+- **Acceptance:** [ ] n < 15 → cờ `low_confidence` · [ ] Chỉ tính JD có lương cụ thể · [ ] Test percentile
+
+### T-028 · Trang Hôm nay + Tiến độ của tôi (KPI)
+- **Status:** todo · **Owner:** agent · **Deps:** T-025, T-027 · **Size:** M
+- **Làm:** ui-spec 4.1 và 4.11. Ghi sự kiện để đo KPI (design.md mục 16): thời điểm JD vào → thời điểm bạn ra quyết định (lưu/bỏ qua); quyết định so với gợi ý `should_apply`.
+- **Acceptance:** [ ] Mỗi KPI trong design.md mục 16 có số hiển thị (hoặc "chưa đủ dữ liệu") · [ ] `ui-reviewer` APPROVE
+
+---
+
+## SPRINT 3 — Phỏng vấn, eval, phát hành v1.0 (11/01 – 24/01/2027)
+
+### T-030 · Stories + editor STAR
+- **Status:** todo · **Owner:** agent · **Deps:** T-003, T-002 · **Size:** M
+- **Làm:** bảng `stories` (design 6.1), CRUD, UI ui-spec 4.8 (chưa có đính kèm). Nút "Đánh giá story" (Haiku): thiếu số liệu / thiếu vai trò cá nhân / quá dài.
+- **Acceptance:** [ ] CRUD + test · [ ] `ui-reviewer` APPROVE
+
+### T-031 · Embeddings
+- **Status:** todo · **Owner:** agent · **Deps:** T-030 · **Size:** S
+- **Làm:** `ai/embeddings.py` interface `embed(texts) -> list[list[float]]`; impl bge-m3 (sentence-transformers, load 1 lần, chạy trong threadpool) + impl Voyage (chọn qua config). Embed story khi tạo/sửa (job nền).
+- **Acceptance:** [ ] Test dùng fake embedder · [ ] Endpoint không bị block khi embed (test thời gian phản hồi < 200ms với fake chậm)
+
+### T-032 · Hybrid retrieval + RRF — **BẠN TỰ VIẾT**
+- **Status:** todo · **Owner:** human · **Deps:** T-031 · **Size:** M
+- **Files:** `ai/retrieval.py`, `tests/test_retrieval.py`
+- **Làm:** design 8.4: vector top 5 + full-text top 5 → RRF (k=60) → top 3. Viết test trước.
+- **Acceptance:** [ ] Test RRF với thứ hạng biết trước · [ ] Bạn giải thích được RRF và vì sao k=60
+
+### T-033 · Chuẩn bị phỏng vấn theo JD
+- **Status:** todo · **Owner:** agent · **Deps:** T-032, T-023 · **Size:** M
+- **Làm:** design 8.4 bước 1–4; `POST /api/jobs/{id}/interview-prep`; UI ui-spec 4.9.
+- **Acceptance:** [ ] Gợi ý trả lời chỉ trích story có thật (test: id không tồn tại → bị loại) · [ ] Câu không có story → cờ `needs_story` · [ ] `ui-reviewer` APPROVE
+
+### T-034 · Eval runner trích xuất + baseline
+- **Status:** todo · **Owner:** agent · **Deps:** T-011 · **Size:** M
+- **Files:** `evals/run_extract_eval.py`, `evals/metrics.py`, `evals/baseline.json`, `evals/reports/`
+- **Làm:** design 8.5. CLI: `--prompt`, `--compare <baseline>`, `--max-drop`, `--report`. Đọc `evals/dataset/labeled_jds.jsonl`. Báo cáo markdown: bảng theo trường, chi phí trung bình, latency p50/p95, danh sách JD sai nhiều nhất. Exit code ≠ 0 khi tụt quá `max-drop`.
+- **Acceptance:** [ ] Unit test metrics (precision/recall/F1, so khớp lương ±1) · [ ] Chạy được với dataset mẫu 3 dòng
+
+### T-035 · Gán nhãn 40 JD — **BẠN TỰ LÀM**
+- **Status:** todo · **Owner:** human · **Deps:** T-034 · **Size:** M
+- **Làm:** chọn 40 JD đa dạng từ dữ liệu thật; export bằng `uv run python -m evals.export_for_labeling --n 40`; sửa nhãn đúng; chạy eval v1 → lưu `baseline.json`.
+- **Acceptance:** [ ] 40 dòng nhãn · [ ] Báo cáo eval v1 đầu tiên
+
+### T-036 · Eval retrieval
+- **Status:** todo · **Owner:** pair · **Deps:** T-032, T-035 · **Size:** S
+- **Làm:** 20 câu hỏi + story đúng (bạn viết), script đo Recall@3 cho vector / full-text / hybrid.
+- **Acceptance:** [ ] Báo cáo có 3 con số so sánh
+
+### T-037 · Đóng gói deploy
+- **Status:** todo · **Owner:** agent · **Deps:** T-028, T-033 · **Size:** M
+- **Files:** `backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml`, `deploy/Caddyfile`, `deploy/backup.sh`, `docs/deploy.md`
+- **Làm:** image backend multi-stage (uv), frontend build tĩnh phục vụ bởi Caddy; Caddy HTTPS + basic auth; healthcheck; backup `pg_dump` hằng ngày giữ 7 bản; hướng dẫn deploy từng bước cho VPS Ubuntu.
+- **Acceptance:** [ ] `docker compose up` trên máy local chạy toàn bộ app ở `https://localhost` · [ ] Restore từ backup thử thành công (ghi lệnh trong docs)
+
+### T-038 · Deploy lên VPS + release v1.0.0 — **BẠN LÀM**
+- **Status:** todo · **Owner:** human · **Deps:** T-037 · **Size:** S
+- **Acceptance:** [ ] Link HTTPS hoạt động · [ ] Tag `v1.0.0` · [ ] Dùng thật ≥ 5 ngày trước Tết
+
+---
+
+## SPRINT 4 — Giọng nói, ảnh, tự động (25/01 – 03/02/2027)
+
+### T-040 · Mock interview (text, streaming)
+- **Status:** todo · **Owner:** agent · **Deps:** T-033 · **Size:** M
+- **Làm:** design 8.7: bảng `mock_sessions`, `mock_turns`; prompt `mock_interviewer_v1.md`; SSE streaming; UI chat ui-spec 4.10 (chưa có giọng nói).
+- **Acceptance:** [ ] Buổi 8 câu chạy hết bằng text · [ ] Test SSE trả nhiều chunk · [ ] Ngắt mạng giữa chừng → tiếp tục được buổi
+
+### T-041 · Speech-to-text
+- **Status:** todo · **Owner:** agent · **Deps:** T-040 · **Size:** M
+- **Làm:** `ai/speech.py` (faster-whisper, model trong config, load 1 lần, chạy threadpool), `POST /api/speech/transcribe` (webm/wav, ≤ 2 phút, ≤ 10MB); UI giữ SPACE/nút để nói, sóng âm, trạng thái; fallback Web Speech API nếu backend STT tắt.
+- **Acceptance:** [ ] Test với file wav mẫu ngắn (tiếng Việt) trả text không rỗng · [ ] File quá lớn → 413 · [ ] Đo và ghi latency p50 trong PR
+
+### T-042 · Text-to-speech + trải nghiệm voice
+- **Status:** todo · **Owner:** agent · **Deps:** T-041 · **Size:** S
+- **Làm:** tách câu từ stream → `speechSynthesis`; chọn giọng/tốc độ; tắt micro khi AI nói; lưu audio + transcript vào `media_assets`.
+- **Acceptance:** [ ] Buổi mock hoàn toàn bằng giọng nói (bạn kiểm tra tay, ghi độ trễ) · [ ] `ui-reviewer` APPROVE
+
+### T-043 · Chấm điểm buổi mock + lịch sử tiến bộ
+- **Status:** todo · **Owner:** agent · **Deps:** T-042 · **Size:** S
+- **Làm:** `finish` → Sonnet chấm rubric 5 tiêu chí; radar chart; so sánh buổi trước; nghe lại từng lượt.
+- **Acceptance:** [ ] Điểm lưu DB, hiện trên `/me` theo thời gian
+
+### T-044 · Nhập JD từ ảnh
+- **Status:** todo · **Owner:** agent · **Deps:** T-016 · **Size:** S
+- **Làm:** design 8.6: `ai/vision.py`, `POST /api/jobs/from-image` (png/jpg/webp ≤ 5MB, tối đa 3 ảnh cho 1 JD), bật tab Ảnh, dán Ctrl+V.
+- **Acceptance:** [ ] Test với fake; thử tay 5 ảnh JD thật, ghi kết quả vào PR
+
+### T-045 · Lấy JD từ Gmail (IMAP + App Password)
+- **Status:** todo · **Owner:** agent · **Deps:** T-013 · **Size:** M
+- **Làm:** `ingest/imap_client.py` (đọc label/folder "job-alerts", chỉ thư chưa xử lý — lưu message-id), parser LinkedIn / TopCV / ITviec (mỗi nguồn 1 file, test với email mẫu ẩn danh trong `tests/data/emails/`). Email chỉ có tóm tắt → lưu JD `ingest_status=needs_full_text` kèm link.
+- **Acceptance:** [ ] Test parser cho 3 nguồn · [ ] Chạy 2 lần liên tiếp không tạo trùng · [ ] Mật khẩu chỉ đọc từ env
+
+### T-046 · Chống trùng mờ
+- **Status:** todo · **Owner:** agent · **Deps:** T-045 · **Size:** S
+- **Làm:** công ty chuẩn hoá + tiêu đề giống ≥ 90% (rapidfuzz) trong 30 ngày → gộp, giữ nhiều nguồn.
+- **Acceptance:** [ ] ≥ 8 test (giống/khác) · [ ] UI hiển thị "Có ở 2 nguồn"
+
+### T-047 · Lịch chạy + bản tin buổi sáng
+- **Status:** todo · **Owner:** agent · **Deps:** T-046, T-028 · **Size:** S
+- **Làm:** APScheduler 07:00: lấy email → phân tích → chấm điểm; trang Hôm nay hiện kết quả; trạng thái lần chạy trong Cài đặt; nút chạy ngay.
+- **Acceptance:** [ ] Lỗi 1 email không làm hỏng cả lượt (test) · [ ] Log tóm tắt mỗi lượt
+
+---
+
+## TẾT (04/02 – 10/02/2027) — không lên kế hoạch task. Vòng lặp agent tắt.
+
+---
+
+## SPRINT 5 — Production-grade & hoàn thiện (11/02 – 28/02/2027)
+
+### T-050 · Observability
+- **Status:** todo · **Owner:** agent · **Deps:** T-037 · **Size:** S
+- **Làm:** request_id xuyên suốt log; Sentry (tuỳ chọn qua env); trang Cài đặt hiện lỗi AI gần nhất; `/api/metrics` cơ bản (số request, lỗi, latency p95, chi phí AI).
+- **Acceptance:** [ ] Lỗi cố ý → thấy trong log có request_id và trên Sentry (nếu bật)
+
+### T-051 · Rate limit + budget mode
+- **Status:** todo · **Owner:** agent · **Deps:** T-004 · **Size:** S
+- **Làm:** giới hạn request AI/phút; khi gần hết budget ngày (≥ 80%) chuyển "chế độ tiết kiệm": chỉ Haiku, tắt fit analysis tự động; banner trên UI.
+- **Acceptance:** [ ] Test chuyển chế độ ở 80% và chặn ở 100%
+
+### T-052 · Hàng đợi tác vụ AI bằng Postgres
+- **Status:** todo · **Owner:** agent · **Deps:** T-047 · **Size:** M
+- **Làm:** bảng `tasks` + worker dùng `SELECT … FOR UPDATE SKIP LOCKED`; retry có backoff; dead-letter sau 3 lần; API tạo JD trả 202 ngay, UI theo dõi tiến trình. Ghi ADR "Vì sao không dùng Redis/Celery".
+- **Acceptance:** [ ] Test 2 worker không lấy trùng task · [ ] Task lỗi 3 lần → `dead` + hiện trên UI
+
+### T-053 · Khả năng chịu lỗi
+- **Status:** todo · **Owner:** agent · **Deps:** T-052 · **Size:** S
+- **Làm:** circuit breaker cho Claude (5 lỗi liên tiếp → mở 60s); fallback Sonnet → Haiku cho fit; UI "chế độ suy giảm" (vẫn thêm/xem JD, AI chạy sau).
+- **Acceptance:** [ ] Test breaker mở/đóng · [ ] Tắt API key → app vẫn dùng được phần không cần AI
+
+### T-054 · Trợ lý đàm phán lương
+- **Status:** todo · **Owner:** agent · **Deps:** T-027 · **Size:** S
+- **Làm:** ui-spec 4.7 phần đàm phán: nhập offer (lương, thưởng, phúc lợi) → so P25/P50/P75 → Sonnet gợi ý kịch bản (con số đề xuất có căn cứ, câu nói mẫu VI/EN, điều gì có thể đổi ngoài lương).
+- **Acceptance:** [ ] Kịch bản trích dẫn đúng số liệu thị trường từ DB (không bịa) — test kiểm tra số trong output khớp input
+
+### T-055 · RAG trên ghi âm mock
+- **Status:** todo · **Owner:** agent · **Deps:** T-043, T-032 · **Size:** M
+- **Làm:** design 8.6: chia transcript 30–60s chồng 5s → `media_chunks`; ô hỏi "Lần trước mình trả lời … thế nào?" → trả lời kèm buổi + mốc thời gian, click nghe đúng đoạn.
+- **Acceptance:** [ ] Test chunking theo thời gian · [ ] Trích dẫn timestamp đúng
+
+### T-056 · Rà soát a11y / responsive / hiệu năng
+- **Status:** todo · **Owner:** agent · **Deps:** T-055 · **Size:** S
+- **Làm:** Lighthouse mọi trang; sửa tới ngưỡng ui-spec 3; kiểm tra phím tắt; command palette `⌘K`.
+- **Acceptance:** [ ] Bảng điểm Lighthouse từng trang trong PR
+
+### T-057 · README, ADR, kiến trúc, dữ liệu demo
+- **Status:** todo · **Owner:** pair · **Deps:** T-056 · **Size:** M
+- **Làm:** README (GIF, ảnh, kiến trúc, số liệu THẬT từ `/me` và eval), 8+ ADR, `docs/architecture.md`, chế độ demo (dữ liệu seed, không lộ dữ liệu thật), kịch bản video 3 phút.
+- **Acceptance:** [ ] Người lạ clone repo chạy được trong 10 phút theo README
+
+### T-058 · Release v1.1.0 + video + LinkedIn — **BẠN LÀM**
+- **Status:** todo · **Owner:** human · **Deps:** T-057 · **Size:** S
+- **Acceptance:** [ ] Tag `v1.1.0` · [ ] Video · [ ] 2 bài LinkedIn

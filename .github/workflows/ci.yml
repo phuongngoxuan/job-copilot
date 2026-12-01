@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: jobcopilot_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/jobcopilot_test
+      APP_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - id: present
+        run: test -f backend/pyproject.toml && echo "ok=true" >> "$GITHUB_OUTPUT" || echo "ok=false" >> "$GITHUB_OUTPUT"
+      - if: steps.present.outputs.ok == 'true'
+        uses: astral-sh/setup-uv@v5
+      - name: Install
+        if: steps.present.outputs.ok == 'true'
+        working-directory: backend
+        run: uv sync --frozen
+      - name: Lint & format
+        if: steps.present.outputs.ok == 'true'
+        working-directory: backend
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Type check
+        if: steps.present.outputs.ok == 'true'
+        working-directory: backend
+        run: uv run mypy app
+      - name: Migrations apply cleanly
+        if: steps.present.outputs.ok == 'true'
+        working-directory: backend
+        run: uv run alembic upgrade head && uv run alembic downgrade -1 && uv run alembic upgrade head
+      - name: Tests + coverage gate
+        if: steps.present.outputs.ok == 'true'
+        working-directory: backend
+        run: uv run pytest -q --cov=app --cov-report=term-missing --cov-fail-under=70
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: present
+        run: test -f frontend/package.json && echo "ok=true" >> "$GITHUB_OUTPUT" || echo "ok=false" >> "$GITHUB_OUTPUT"
+      - if: steps.present.outputs.ok == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        if: steps.present.outputs.ok == 'true'
+        working-directory: frontend
+        run: npm ci
+      - name: Lint
+        if: steps.present.outputs.ok == 'true'
+        working-directory: frontend
+        run: npm run lint
+      - name: Type check
+        if: steps.present.outputs.ok == 'true'
+        working-directory: frontend
+        run: npm run typecheck
+      - name: Unit tests
+        if: steps.present.outputs.ok == 'true'
+        working-directory: frontend
+        run: npm run test -- --run
+      - name: Build
+        if: steps.present.outputs.ok == 'true'
+        working-directory: frontend
+        run: npm run build
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

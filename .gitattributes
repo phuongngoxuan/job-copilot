@@ -1,0 +1,7 @@
+# Thống nhất xuống dòng kiểu LF cho mọi file văn bản (CI chạy Linux; máy dev là Windows)
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.webp binary
+*.wav binary

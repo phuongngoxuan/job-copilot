@@ -1,0 +1,80 @@
+name: AI review & auto-merge
+
+# Lớp review thứ 2 (sau self-review local): Claude review PR với context hoàn toàn mới.
+# Nếu không có BLOCKER/MAJOR → gắn label ai-approved → bật GitHub auto-merge.
+# GitHub chỉ thực sự merge khi các required checks (backend, frontend, secrets) đều xanh.
+#
+# Lưu ý: label do GITHUB_TOKEN gắn KHÔNG kích hoạt workflow khác, nên bước bật auto-merge
+# nằm ngay trong job này.
+# Kiểm tra lại tên input của anthropics/claude-code-action trong README của action
+# (phiên bản đang dùng) khi setup.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reset verdict labels
+        run: gh pr edit "$PR" --remove-label ai-approved --remove-label ai-changes-requested || true
+
+      - name: Claude review
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR: ${{ github.event.pull_request.number }}
+
+            Bạn là reviewer độc lập. Đọc `.claude/agents/code-reviewer.md` và làm đúng checklist + định dạng kết quả trong đó.
+            Xem diff bằng `gh pr diff ${{ github.event.pull_request.number }}` và mô tả PR bằng `gh pr view ${{ github.event.pull_request.number }}`.
+            Đọc task tương ứng trong docs/tasks/backlog.md và CLAUDE.md.
+            Kiểm tra thêm: mục Self-review trong PR body có verdict APPROVE không; mục Explain-back có đủ không.
+
+            Sau khi review:
+            1. Đăng kết quả bằng `gh pr comment ${{ github.event.pull_request.number }} --body "<kết quả>"`.
+            2. Nếu KHÔNG có BLOCKER/MAJOR: `gh pr edit ${{ github.event.pull_request.number }} --add-label ai-approved`.
+               Ngược lại: `gh pr edit ${{ github.event.pull_request.number }} --add-label ai-changes-requested`.
+          claude_args: |
+            --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh pr edit:*),Bash(git diff:*),Bash(git log:*)"
+
+      - name: Human-owned paths?
+        id: owned
+        run: |
+          files=$(gh pr diff "$PR" --name-only)
+          if echo "$files" | grep -E '^(backend/app/services/scoring\.py|backend/app/ai/retrieval\.py|backend/evals/dataset/|docs/interview/|\.github/|\.claude/|CLAUDE\.md)'; then
+            gh pr edit "$PR" --add-label needs-human
+            echo "human=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "human=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Enable auto-merge
+        if: steps.owned.outputs.human == 'false'
+        run: |
+          labels=$(gh pr view "$PR" --json labels --jq '.labels[].name')
+          if echo "$labels" | grep -qx ai-approved && echo "$labels" | grep -qx auto-merge; then
+            gh pr merge "$PR" --auto --squash --delete-branch
+            echo "Đã bật auto-merge — GitHub sẽ merge khi CI xanh."
+          else
+            echo "Không auto-merge (thiếu ai-approved hoặc auto-merge label)."
+          fi
