@@ -46,19 +46,62 @@ def _iter_py_files(root: Path) -> list[Path]:
     return [p for p in root.rglob("*.py") if "__pycache__" not in p.parts]
 
 
-def _imported_modules(file_path: Path) -> set[str]:
-    """Return the dotted module path of every import in file_path, parsed via `ast` (not grep)."""
+def _own_dotted_module(file_path: Path, app_dir: Path) -> str:
+    """Dotted name of file_path AS IF app_dir were the `app` package, e.g. "app.api.foo".
+
+    `app_dir` is whatever the caller is checking (the real `app/` dir in production, or a
+    `tmp_path` standing in for it in tests) — comparisons elsewhere in this file always use
+    literal "app.xxx" strings (matching this codebase's real import convention), so relative
+    imports must be resolved against that same "app.*" naming, not against the real filesystem.
+    """
+    parts = list(file_path.resolve().relative_to(app_dir.resolve()).with_suffix("").parts)
+    if parts and parts[-1] == "__init__":
+        parts = parts[:-1]
+    return ".".join(["app", *parts])
+
+
+def _resolve_relative_import(file_path: Path, app_dir: Path, level: int) -> str:
+    """Absolute dotted package that a relative import (`from <dots> ...`) is relative to.
+
+    Mirrors CPython's own resolution (PEP 328): level=1 means "the package containing this
+    module", level=2 its parent, etc. A regular (non-`__init__.py`) module's own package is
+    its parent directory, so it is dropped once before any extra `level - 1` truncation.
+    """
+    bits = _own_dotted_module(file_path, app_dir).split(".")
+    if file_path.name != "__init__.py":
+        bits = bits[:-1]
+    if level > 1:
+        bits = bits[: len(bits) - (level - 1)]
+    return ".".join(bits)
+
+
+def _imported_modules(file_path: Path, app_dir: Path) -> set[str]:
+    """Return the dotted module path of every import in file_path, parsed via `ast` (not grep).
+
+    Relative imports (`from . import x`, `from ..db.models import Job`) are resolved to an
+    absolute dotted path first. Without this, a relative import could cross into a forbidden
+    layer (e.g. `app.db` imported from `app/api/`) without this checker ever noticing, since
+    every other check here only compares absolute dotted prefixes (see PR review on T-006a).
+    """
     tree = ast.parse(file_path.read_text(encoding="utf-8"), filename=str(file_path))
     modules: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 modules.add(alias.name)
-        # `level > 0` is a relative import (`from . import x`); in this codebase those only ever
-        # reach other submodules of the same package, so they can't be a forbidden cross-layer
-        # import (fastapi, anthropic, app.db, ...) and are safely skipped.
-        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
-            modules.add(node.module)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level == 0:
+                if node.module:
+                    modules.add(node.module)
+                continue
+            base = _resolve_relative_import(file_path, app_dir, node.level)
+            if node.module:
+                modules.add(f"{base}.{node.module}" if base else node.module)
+            else:
+                # `from . import foo` — `foo` may itself be a submodule; treat it the same
+                # way the `ast.Import` branch above treats a plain `import foo`.
+                for alias in node.names:
+                    modules.add(f"{base}.{alias.name}" if base else alias.name)
     return modules
 
 
@@ -222,12 +265,12 @@ def find_layering_violations(app_dir: Path) -> list[str]:
 
     for layer, forbidden_prefixes in LAYER_FORBIDDEN_IMPORT_PREFIXES.items():
         for path in _iter_py_files(app_dir / layer):
-            for module in _imported_modules(path):
+            for module in _imported_modules(path, app_dir):
                 if any(_module_matches(module, prefix) for prefix in forbidden_prefixes):
                     violations.append(f"{path}: imports '{module}', forbidden for app/{layer}/**")
 
     for path in _iter_py_files(app_dir / "api"):
-        for module in _imported_modules(path):
+        for module in _imported_modules(path, app_dir):
             if _module_matches(module, "app.db") and module not in API_ALLOWED_DB_IMPORTS:
                 violations.append(f"{path}: imports '{module}', forbidden for app/api/**")
 
@@ -285,6 +328,40 @@ def test_find_layering_violations_allows_api_importing_db_session(tmp_path: Path
     assert violations == []
 
 
+def test_find_layering_violations_catches_relative_import_across_layers(tmp_path: Path) -> None:
+    # Regression for the PR review on T-006a: a *relative* import from app/api/ reaching into
+    # app/db/models used to slip past unnoticed, because the checker only resolved absolute
+    # (`node.level == 0`) imports. `from ..db.models import Job` written in app/api/bad.py has
+    # level=2, module="db.models" — it must resolve to "app.db.models" and be flagged, exactly
+    # like the absolute-import version in test_find_layering_violations_catches_api_importing_db_models.
+    _write(tmp_path / "api" / "bad.py", "from ..db.models import Job\n")
+
+    violations = find_layering_violations(tmp_path)
+
+    assert any("api" in v and "app.db.models" in v for v in violations)
+
+
+def test_resolve_relative_import_matches_cpython_semantics(tmp_path: Path) -> None:
+    # Unit-level check of the resolver itself (not just via the layering checker), so a future
+    # edit that breaks the level-2+ arithmetic fails here with a clear message.
+    _write(tmp_path / "api" / "bad.py", "x = 1\n")
+    file_path = tmp_path / "api" / "bad.py"
+
+    assert _resolve_relative_import(file_path, tmp_path, level=1) == "app.api"
+    assert _resolve_relative_import(file_path, tmp_path, level=2) == "app"
+
+
+def test_imported_modules_resolves_from_dot_import_with_no_module(tmp_path: Path) -> None:
+    # `from . import db` (level=1, module=None) is the one relative-import shape that has no
+    # `node.module` at all — the imported name lives only in `node.names`. Must still resolve
+    # to "app.api.db", not be silently dropped.
+    _write(tmp_path / "api" / "bad.py", "from . import db\n")
+
+    modules = _imported_modules(tmp_path / "api" / "bad.py", tmp_path)
+
+    assert "app.api.db" in modules
+
+
 # --------------------------------------------------------------------------------------
 # Rule 4: `anthropic` is only ever imported in app/ai/client.py
 # --------------------------------------------------------------------------------------
@@ -296,7 +373,7 @@ def find_anthropic_imports(app_dir: Path) -> list[Path]:
         is_allowed_location = path.parent.name == "ai" and path.name == "client.py"
         if is_allowed_location:
             continue
-        for module in _imported_modules(path):
+        for module in _imported_modules(path, app_dir):
             if module == "anthropic" or module.startswith("anthropic."):
                 violations.append(path)
                 break
