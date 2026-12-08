@@ -3,12 +3,21 @@
 Both tests write/read through the same `db_session` fixture and the same scratch table.
 If the fixture's rollback (see conftest.py) ever stopped happening, test B would see test
 A's row and fail — that is the whole point of running them in this fixed order.
+
+The module-scoped `_scratch_table_lifecycle` fixture (applied to the whole module below)
+creates SCRATCH_TABLE once before either test runs and drops it once after both are done,
+independent of the per-test `_test_engine`/`db_session` setup. That's what makes this an
+actual proof: the table isn't recreated empty between the two tests, so test B would only
+pass by *not* seeing test A's row if `db_session` really rolled it back.
 """
 
+import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import SCRATCH_TABLE
+
+pytestmark = pytest.mark.usefixtures("_scratch_table_lifecycle")
 
 
 async def test_a_writes_a_row_that_must_not_survive(db_session: AsyncSession) -> None:

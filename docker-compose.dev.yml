@@ -18,6 +18,11 @@ services:
       - "5432:5432"
     volumes:
       - jobcopilot-db-data:/var/lib/postgresql/data
+      # Only runs once, on first container start with an empty data volume (Postgres image
+      # behavior) — creates the separate jobcopilot_test database so tests never touch dev
+      # data. An existing volume from before this line was added won't get it; recreate the
+      # volume (or run the SQL by hand) in that case.
+      - ./scripts/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

@@ -8,10 +8,11 @@ freely and the next test (sharing the same tables) will never see it.
 
 import asyncio
 import sys
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 
+import pytest
 import pytest_asyncio
-from sqlalchemy import text
+from sqlalchemy import create_engine, text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession, create_async_engine
 
 from app.core.config import get_settings
@@ -22,8 +23,12 @@ if sys.platform == "win32":
     # pytest-asyncio creates the first event loop, so this runs at conftest import time.
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
-# A table that outlives any single test (created/dropped by the session-scoped fixture, outside
-# every test's own transaction) so the isolation tests below have something real to write to.
+# A table that outlives any single test — created/dropped once by the module-scoped
+# `_scratch_table_lifecycle` fixture below, independent of the per-test `_test_engine`
+# setup/teardown — so the isolation tests in test_db_session.py write to something that
+# really persists across the pair and therefore actually prove `db_session`'s rollback,
+# instead of starting from a table that's recreated empty before every single test
+# regardless of whether rollback happened.
 SCRATCH_TABLE = "_pytest_scratch"
 
 
@@ -40,20 +45,41 @@ def _resolve_test_database_url() -> str:
     return database_url
 
 
+@pytest.fixture(scope="module")
+def _scratch_table_lifecycle() -> Iterator[None]:
+    """Creates SCRATCH_TABLE once per test module and drops it once at the end.
+
+    Deliberately a plain *synchronous* engine, not `_test_engine`'s async one: a sync
+    connection has no event loop to be tied to, so this module-scoped setup/teardown can
+    safely outlive the function-scoped event loop that pytest-asyncio gives each test (and
+    therefore each `_test_engine`). That's what lets the table — and any row a test writes to
+    it inside `db_session` — actually persist from one test to the next, so the isolation
+    tests in test_db_session.py are testing something real instead of starting from a table
+    that's always empty regardless of whether `db_session` ever rolled back.
+    """
+    engine = create_engine(_resolve_test_database_url())
+    with engine.begin() as conn:
+        conn.execute(text(f"CREATE TABLE IF NOT EXISTS {SCRATCH_TABLE} (val TEXT NOT NULL)"))
+    try:
+        yield
+    finally:
+        with engine.begin() as conn:
+            conn.execute(text(f"DROP TABLE IF EXISTS {SCRATCH_TABLE}"))
+        engine.dispose()
+
+
 @pytest_asyncio.fixture
 async def _test_engine() -> AsyncIterator[AsyncEngine]:
     # Function-scoped (one engine per test, not shared across the session): an AsyncEngine's
     # connections are tied to the event loop that created them, and pytest-asyncio gives each
     # test its own loop by default — sharing one engine across tests would reuse connections
-    # bound to an already-closed loop.
+    # bound to an already-closed loop. No longer touches SCRATCH_TABLE: that table's lifecycle
+    # is now owned by the module-scoped `_scratch_table_lifecycle` fixture above, precisely so
+    # it doesn't get wiped and recreated around every single test.
     engine = create_async_engine(_resolve_test_database_url())
-    async with engine.begin() as conn:
-        await conn.execute(text(f"CREATE TABLE IF NOT EXISTS {SCRATCH_TABLE} (val TEXT NOT NULL)"))
     try:
         yield engine
     finally:
-        async with engine.begin() as conn:
-            await conn.execute(text(f"DROP TABLE IF EXISTS {SCRATCH_TABLE}"))
         await engine.dispose()
 
 
