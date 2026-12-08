@@ -19,11 +19,18 @@ line-length = 110
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM"]
+select = ["E", "F", "I", "B", "UP", "SIM", "N", "T20", "BLE", "PGH", "PT", "RET", "TID251"]
 
 [tool.ruff.lint.isort]
 # Explicit so import sorting is identical whether ruff runs from backend/ or the repo root (pre-commit).
 known-first-party = ["app"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# Enforces CLAUDE.md: every Claude API call goes through app/ai/client.py, nowhere else.
+"anthropic" = { msg = "Import anthropic only in app/ai/client.py; call the Claude API through that module." }
+
+[tool.ruff.lint.per-file-ignores]
+"app/ai/client.py" = ["TID251"]
 
 [tool.mypy]
 python_version = "3.12"
