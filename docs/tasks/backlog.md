@@ -103,12 +103,13 @@
   - [ ] Helper Playwright `snap(page, name)` chụp 1280/375 × light/dark
 
 ### T-006a · Lint kiến trúc & cấu trúc backend
-- **Status:** todo · **Owner:** agent · **Deps:** T-001 · **Size:** S
+- **Status:** review (PR #3) · **Owner:** agent · **Deps:** T-001 · **Size:** S
 - **Files:** `backend/tests/test_architecture.py`, `backend/pyproject.toml` (rule ruff)
 - **Làm:** test bằng `ast` (stdlib) kiểm: thư mục/tên file, phân lớp import, `anthropic` chỉ ở `ai/client.py`, không hard-code model id, tên prompt `<task>_vN.md`, `noqa`/`type: ignore` phải có mã + lý do, thư mục cấp 1 của repo. Thêm rule ruff `N, T20, BLE, PGH, PT, RET, TID251`. Chi tiết: `docs/tasks/autorun-plan.md` mục 7.
 - **Acceptance:**
-  - [ ] Mỗi quy tắc có ít nhất 1 test chứng minh nó bắt được vi phạm (dựng file vi phạm trong `tmp_path`)
-  - [ ] Code hiện tại pass; chạy trong `pytest` nên CI tự kiểm
+  - [x] Mỗi quy tắc có ít nhất 1 test chứng minh nó bắt được vi phạm (dựng file vi phạm trong `tmp_path`)
+  - [x] Code hiện tại pass; chạy trong `pytest` nên CI tự kiểm
+- **Ghi chú:** round 1 review: REQUEST_CHANGES (MAJOR — relative import bỏ qua check phân lớp). Đã sửa, round 2: APPROVE. 1 MINOR còn lại (services/ai layer chưa cấm hết chiều import) ghi trong PR, để task sau.
 
 ### T-006b · Lint cấu trúc frontend
 - **Status:** todo · **Owner:** agent · **Deps:** T-003 · **Size:** S
