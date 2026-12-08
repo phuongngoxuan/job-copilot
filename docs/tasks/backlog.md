@@ -246,6 +246,23 @@
 - **Acceptance:**
   - [ ] `uv run python -m app.scripts.seed` tạo 30 job + profile + 5 story + 8 application (dữ liệu giả hợp lý); chạy 2 lần không nhân đôi
 
+### T-029 · Thiết bị triage vật lý (phần mềm) — bảng mạch phản hồi cho eval
+- **Status:** todo · **Owner:** agent (phần mềm) / human (phần cứng, xem dưới) · **Deps:** T-013, T-034 · **Size:** S
+- **Vì sao:** eval (mục 8.5 design.md) cần nhãn thật để đo/cải thiện chất lượng chấm điểm. Bấm nút vật lý nhanh hơn mở UI, nên tạo thêm nhãn mà ít tốn công — **đúng nguồn dữ liệu T-034/T-035 đang thiếu**.
+- **Phần mềm (agent làm được, không cần ai mua gì):**
+  - `POST /api/jobs/{id}/triage {action: apply|skip|score_wrong}` — ghi vào `application_events`/bảng nhãn, không gọi AI.
+  - `GET /api/jobs/triage-queue` — trả JSON tối giản (id, company, title, score) cho thiết bị hiển thị, không cần auth phức tạp (chỉ dùng trong mạng nhà — dùng chung `APP_PASSWORD`).
+  - `backend/firmware/triage_device/` — code ESP32 (MicroPython hoặc Arduino, viết cả hai bản để chủ nhân chọn): poll `triage-queue` mỗi 60s, hiện lên OLED/e-paper; 3 nút GPIO gọi `POST .../triage`. Test logic phân tích JSON bằng mock HTTP (không cần phần cứng thật để test).
+  - Dữ liệu từ `triage` nạp vào `evals/dataset/labeled_jds.jsonl` qua script `evals/import_triage_labels.py` (nối vào, không ghi đè nhãn người đã sửa tay — file này human-owned).
+- **Phần cứng — người dùng tự làm, KHÔNG nằm trong phạm vi agent:**
+  - Mua: ESP32 DevKit (120–180k), màn hình OLED SSD1306 128x64 (40–70k), 3 nút bấm + điện trở (20–30k), dây/breadboard (40–60k). Tổng ước tính 220–340k.
+  - Nạp firmware (hướng dẫn trong `docs/triage-device.md`), nối dây theo sơ đồ agent cung cấp, cắm nguồn 5V.
+- **Acceptance:**
+  - [ ] Test endpoint `triage` + `triage-queue` (thành công + lỗi: id không tồn tại, action sai)
+  - [ ] Nhãn ghi đúng 1 dòng, không ghi đè nhãn người đã sửa tay trong `labeled_jds.jsonl`
+  - [ ] Firmware: test logic (parse JSON, chọn hành động theo nút) chạy được bằng mock, không cần ESP32 thật
+  - [ ] `docs/triage-device.md`: sơ đồ nối dây (ASCII hoặc mô tả rõ), bảng giá linh kiện, bước nạp firmware — đủ để chủ nhân tự lắp không cần hỏi lại
+
 ### T-030 · Stories + editor STAR
 - **Status:** todo · **Owner:** agent · **Deps:** T-003, T-002 · **Size:** M
 - **Làm:** bảng `stories` (design 6.1), CRUD, UI ui-spec 4.8 (chưa có đính kèm). Nút "Đánh giá story" (Haiku): thiếu số liệu / thiếu vai trò cá nhân / quá dài.
