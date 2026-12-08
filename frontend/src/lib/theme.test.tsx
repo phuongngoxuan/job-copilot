@@ -26,6 +26,15 @@ describe("ThemeProvider + ThemeToggle", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 
+  it("không lưu theme khi người dùng chưa bấm chuyển — để vẫn theo hệ điều hành ở lần mở sau", () => {
+    render(
+      <ThemeProvider>
+        <ThemeToggle />
+      </ThemeProvider>,
+    );
+    expect(window.localStorage.getItem("job-copilot-theme")).toBeNull();
+  });
+
   it("bấm nút chuyển theme thì thêm/bỏ class dark và lưu vào localStorage", async () => {
     const user = userEvent.setup();
     render(

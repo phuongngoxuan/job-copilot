@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Outlet } from "react-router-dom";
 
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -25,17 +25,21 @@ export function AppShell() {
   const [collapsed, setCollapsed] = useState(getInitialCollapsed);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  useEffect(() => {
+  // Chỉ lưu khi người dùng tự bấm thu gọn/mở rộng: lưu ngay lúc mount sẽ ghi đè
+  // mặc định theo kích thước màn hình (< 1024px thu gọn) ở các lần mở sau.
+  const toggleCollapsed = () => {
+    const next = !collapsed;
     try {
-      window.localStorage.setItem(COLLAPSE_STORAGE_KEY, String(collapsed));
+      window.localStorage.setItem(COLLAPSE_STORAGE_KEY, String(next));
     } catch {
       // Không lưu được thì vẫn hoạt động, chỉ mất trạng thái sau khi reload.
     }
-  }, [collapsed]);
+    setCollapsed(next);
+  };
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
-      <Sidebar collapsed={collapsed} onToggleCollapsed={() => setCollapsed((c) => !c)} />
+      <Sidebar collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
       <SidebarDrawer open={mobileNavOpen} onOpenChange={setMobileNavOpen} />
       <div className="flex flex-1 flex-col overflow-hidden">
         <Topbar onOpenMobileNav={() => setMobileNavOpen(true)} />

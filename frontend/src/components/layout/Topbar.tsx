@@ -56,6 +56,7 @@ export function Topbar({ onOpenMobileNav }: TopbarProps) {
         </span>
         <Button
           size="sm"
+          aria-label="Thêm JD"
           onClick={() => toast.info("Thêm JD sẽ có ở bản sau (T-016)")}
         >
           <Plus className="h-4 w-4" />

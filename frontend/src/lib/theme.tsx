@@ -47,16 +47,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     applyThemeClass(theme);
+  }, [theme]);
+
+  // Chỉ lưu khi người dùng tự bấm chuyển: nếu lưu ngay lần đầu thì app sẽ
+  // "đóng băng" theme của hệ điều hành và không theo OS khi OS đổi sau đó.
+  const toggleTheme = useCallback(() => {
+    const next: Theme = theme === "dark" ? "light" : "dark";
     try {
-      window.localStorage.setItem(STORAGE_KEY, theme);
+      window.localStorage.setItem(STORAGE_KEY, next);
     } catch {
       // Không chặn UI nếu không lưu được lựa chọn theme.
     }
+    setTheme(next);
   }, [theme]);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-  }, []);
 
   const value = useMemo(() => ({ theme, toggleTheme }), [theme, toggleTheme]);
 
