@@ -1,6 +1,8 @@
 """Database reachability check used by /health.
 
-T-002 introduces the shared engine/session; until then this builds a throwaway engine per check.
+Deliberately does NOT use the shared pooled engine from `app/db/session.py`: a health check
+must answer even when that pool is exhausted or the DB is hanging, so it opens its own
+short-timeout connection instead of borrowing (and potentially waiting on) a pooled one.
 """
 
 import logging

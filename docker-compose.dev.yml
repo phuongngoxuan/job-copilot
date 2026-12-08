@@ -1,0 +1,30 @@
+# Dev database for CI and anyone *not* running Postgres natively. Enabling the `vector`
+# extension is NOT done here — `alembic upgrade head` (migration 0002) does that, so dev,
+# test and CI all go through the same code path instead of duplicating it in a compose file.
+#
+# NOTE for the person running this repo: on this project's own dev machine (laptop with a
+# history of powering off under load), Postgres runs natively instead — see
+# docs/tasks/autorun-plan.md §1b and F:\Future\personal\scripts\pg.ps1. Resource limits below
+# match that constraint so a container, if used, can't repeat the same problem.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: jobcopilot
+    ports:
+      - "5432:5432"
+    volumes:
+      - jobcopilot-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    cpus: 1
+    mem_limit: 512m
+
+volumes:
+  jobcopilot-db-data:
