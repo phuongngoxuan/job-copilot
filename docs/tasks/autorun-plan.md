@@ -13,6 +13,19 @@
 | Một task chạy > 60 phút, hoặc cùng một lỗi sửa 3 lần không qua | Task đó → quy trình BLOCKED (CLAUDE.md), sang task kế tiếp không phụ thuộc. |
 | Hết task trong danh sách mục 4 | Dừng, viết tổng kết. |
 
+## 1b. Giới hạn tài nguyên máy (thêm 2026-12-08 sau khi máy tắt đột ngột)
+
+Máy là Dell Inspiron 5567 (i5-7200U 2 nhân, RAM 12 GB, pin chết). Chẩn đoán đầy đủ ở `personal/machine-optimization-plan.md`.
+- **Không chạy song song** việc nặng (pytest, build, npm ci, Docker). Subagent song song chỉ được khi tối đa 1 con làm việc nặng.
+- **Không chạy Docker trên máy này.** DB dev/test là Postgres 16 + pgvector chạy thẳng trên Windows:
+  `powershell -File F:\Future\personal\scripts\pg.ps1 start|stop|status`, `localhost:5432`, `postgres/postgres`,
+  2 DB `jobcopilot` và `jobcopilot_test` (đã có extension `vector`). Coordinator bật lúc bắt đầu lượt.
+  T-002 vẫn viết `docker-compose.dev.yml` (cho người khác và cho giống CI), có giới hạn `cpus: 1`, `mem_limit: 512m`,
+  nhưng agent không chạy nó ở máy này. `CLAUDE.md` còn ghi lệnh Docker: đề xuất cập nhật ở mục "Đề xuất cho người" của PR T-002.
+- Playwright chạy `workers: 1`. Không dùng `pytest -n`.
+- Nghỉ khoảng 2 phút giữa 2 task nặng để máy nguội.
+- Nếu máy tắt giữa chừng: phiên sau đọc bảng tiến độ (mục 8) và `git status` trên branch dở, rồi làm tiếp.
+
 ## 2. Cách merge: Stacked PR (vì repo chưa có secret cho AI review)
 
 - Không có `CLAUDE_CODE_OAUTH_TOKEN` → workflow `ai-review` sẽ fail, auto-merge không chạy. Agent KHÔNG tự merge.
