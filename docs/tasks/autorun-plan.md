@@ -152,4 +152,5 @@ PR: `gh pr create --base <branch trước> --title "T-xxx: <tiêu đề>"`, body
 | 0 | autorun-plan | chore/autorun-plan | #1 | review | đáy stack, chờ người merge trước |
 | 1 | T-001 backend skeleton | feat/T-001-backend-skeleton | #2 | review | review APPROVE (2 NIT), chờ người merge |
 | 2 | T-006a lint kiến trúc backend | feat/T-006a-architecture-lint | #3 | review | round 1 REQUEST_CHANGES (MAJOR relative import), đã sửa, round 2 APPROVE, chờ người merge |
-| 3 | T-002 database + docker-compose dev | | | doing | bắt đầu, dùng Postgres native qua scripts/pg.ps1 (không Docker trên máy này) |
+| 3 | T-002 database + docker-compose dev | feat/T-002-database | #4 | review | round 1 REQUEST_CHANGES (BLOCKER test isolation), đã sửa, round 2 APPROVE, chờ người merge |
+| 4 | T-003 khung frontend | | | doing | bắt đầu, song song được (khác thư mục `frontend/`) |
