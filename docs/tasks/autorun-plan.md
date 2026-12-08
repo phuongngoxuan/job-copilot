@@ -149,4 +149,6 @@ PR: `gh pr create --base <branch trước> --title "T-xxx: <tiêu đề>"`, body
 
 | # | Task | Branch | PR | Status | Ghi chú |
 |---|---|---|---|---|---|
-| 0 | autorun-plan | chore/autorun-plan | | doing | |
+| 0 | autorun-plan | chore/autorun-plan | #1 | review | đáy stack, chờ người merge trước |
+| 1 | T-001 backend skeleton | feat/T-001-backend-skeleton | #2 | review | review APPROVE (2 NIT), chờ người merge |
+| 2 | T-006a lint kiến trúc backend | feat/T-006a-architecture-lint | | doing | subagent đang chạy |
