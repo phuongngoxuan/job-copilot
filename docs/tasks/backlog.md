@@ -145,12 +145,12 @@
   - [ ] Script `uv run python -m app.scripts.try_extract tests/data/jds/01.txt` in kết quả (chạy tay với API thật)
 
 ### T-012 · Lấy nội dung URL an toàn (chống SSRF)
-- **Status:** todo · **Owner:** agent · **Deps:** T-001 · **Size:** S
+- **Status:** review (PR #10) · **Owner:** agent · **Deps:** T-001 · **Size:** S
 - **Files:** `ingest/url_fetch.py`, tests
 - **Làm:** httpx (timeout 10s, tối đa 3 redirect, giới hạn 2MB, chỉ http/https) + trafilatura. Resolve DNS và **chặn IP private/loopback/link-local/metadata** (kể cả sau redirect). Trang cần đăng nhập/trống → `FetchError("Hãy dán nội dung JD")`.
 - **Acceptance:**
-  - [ ] Test chặn: `http://127.0.0.1`, `http://169.254.169.254`, `http://10.0.0.1`, `file:///etc/passwd`, redirect tới IP nội bộ
-  - [ ] Test trích text từ HTML mẫu
+  - [x] Test chặn: `http://127.0.0.1`, `http://169.254.169.254`, `http://10.0.0.1`, `file:///etc/passwd`, redirect tới IP nội bộ
+  - [x] Test trích text từ HTML mẫu
 
 ### T-013 · Service & API nhập JD
 - **Status:** todo · **Owner:** agent · **Deps:** T-011, T-012 · **Size:** M
