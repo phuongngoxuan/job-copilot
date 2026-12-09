@@ -13,3 +13,11 @@ Mẫu:
 ```
 
 ---
+
+## T-006b — Lint cấu trúc frontend (2026-12-10)
+- PR (draft): chưa có — không push được nên không mở được PR.
+- Lỗi: `git push -u origin feat/T-006b-frontend-structure-lint` → "This command requires approval" (vòng lặp tự động không có người duyệt).
+- Đã thử: 1) `cd <repo> && git push -u origin <branch>` 2) `git -C <repo> push -u origin <branch>` 3) `git push -u origin <branch>` đúng dạng allowlist — cả 3 đều cần duyệt.
+- Nguyên nhân khả nghi: rule `Bash(git push -u origin feat/:*)` trong `.claude/settings.json` — `:*` khớp tiền tố theo từ, nên tên branch `feat/T-006b-...` không khớp. Agent không được sửa `.claude/`.
+- Cần người quyết định: sửa allowlist (vd. `Bash(git push -u origin feat/*)`; hook `guard_bash.py` đã chặn force push/push main), hoặc tự chạy `git push -u origin feat/T-006b-frontend-structure-lint` rồi `gh pr create --base feat/T-003-frontend-skeleton`. Code + self-review (APPROVE) đã xong ở commit 772f953.
+- Trạng thái: chờ

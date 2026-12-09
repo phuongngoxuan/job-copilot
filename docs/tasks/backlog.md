@@ -113,7 +113,7 @@
 - **Ghi chú:** round 1 review: REQUEST_CHANGES (MAJOR — relative import bỏ qua check phân lớp). Đã sửa, round 2: APPROVE. 1 MINOR còn lại (services/ai layer chưa cấm hết chiều import) ghi trong PR, để task sau.
 
 ### T-006b · Lint cấu trúc frontend
-- **Status:** review (chưa có PR — push cần duyệt) · **Owner:** agent · **Deps:** T-003 · **Size:** S
+- **Status:** blocked (chưa có PR — push cần người duyệt, xem blocked.md) · **Owner:** agent · **Deps:** T-003 · **Size:** S
 - **Files:** `frontend/scripts/check-structure.mjs`, `frontend/scripts/check-structure.test.ts`, `frontend/package.json`
 - **Làm:** script Node không dependency: tên file pages/components/hooks, `fetch` chỉ trong `src/api`, không hex trong `.tsx`, thư mục cấp 1 của `src/`; gắn vào `npm run lint`; thêm rule eslint `no-restricted-imports` nếu cần.
 - **Acceptance:**
