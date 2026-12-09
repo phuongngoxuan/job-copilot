@@ -37,6 +37,7 @@ JOB_SEARCH_TSV_EXPR = (
 
 
 def _in_check(column: str, values: tuple[str, ...]) -> str:
+    # Only ever called with the module constants above, never user input, so inlining is safe.
     return f"{column} IN ({', '.join(repr(v) for v in values)})"
 
 
@@ -58,6 +59,9 @@ class Job(Base):
         CheckConstraint(_in_check("status", JOB_STATUSES), name="ck_jobs_status"),
         CheckConstraint(_in_check("ingest_status", JOB_INGEST_STATUSES), name="ck_jobs_ingest_status"),
     )
+    # Fetch DB-generated values (status, created_at, search_tsv…) via RETURNING on flush: under
+    # AsyncSession, reading an unloaded attribute later would raise MissingGreenlet.
+    __mapper_args__ = {"eager_defaults": True}
 
     id: Mapped[int] = mapped_column(primary_key=True)
     source: Mapped[str] = mapped_column(String(30))

@@ -82,6 +82,19 @@ async def test_defaults_for_status_and_ingest_status(db_session: AsyncSession) -
     assert job.created_at is not None
 
 
+async def test_server_defaults_are_loaded_after_flush_without_refresh(db_session: AsyncSession) -> None:
+    # Async SQLAlchemy cannot lazy-load an unloaded attribute (MissingGreenlet). Services will
+    # return a Job right after commit, so DB-generated values must come back via RETURNING.
+    job = _job("eager defaults", title="Python dev")
+    db_session.add(job)
+    await db_session.flush()
+
+    assert job.status == "new"
+    assert job.ingest_status == "pending"
+    assert job.created_at is not None
+    assert job.search_tsv is not None
+
+
 async def test_skills_arrays_round_trip(db_session: AsyncSession) -> None:
     job = _job("arrays", skills_required=["python", "fastapi"], skills_nice=["docker"])
     db_session.add(job)

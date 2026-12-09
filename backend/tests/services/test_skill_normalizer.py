@@ -4,6 +4,8 @@ Why it matters: scoring and market stats group by skill name, so "ReactJS" in on
 "react" in another must count as the same skill.
 """
 
+import unicodedata
+
 import pytest
 
 from app.services.skill_normalizer import ALIASES, normalize, normalize_one
@@ -52,6 +54,18 @@ def test_unknown_skill_is_lowercased_and_kept() -> None:
 
 def test_whitespace_is_trimmed_and_collapsed() -> None:
     assert normalize_one("  Spring   Boot \n") == "spring boot"
+
+
+def test_ambiguous_abbreviation_is_not_guessed() -> None:
+    # "TF" means TensorFlow in ML JDs but Terraform in DevOps JDs; a wrong mapping is worse
+    # than leaving it unmapped.
+    assert normalize_one("TF") == "tf"
+
+
+def test_unicode_composed_and_decomposed_forms_are_equal() -> None:
+    # Text pasted from macOS is often NFD; LLM output is NFC. They must dedupe to one skill.
+    decomposed = unicodedata.normalize("NFD", "Tiếng Anh")
+    assert normalize([decomposed, "Tiếng Anh"]) == ["tiếng anh"]
 
 
 def test_normalize_removes_duplicates_after_mapping() -> None:

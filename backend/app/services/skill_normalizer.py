@@ -5,6 +5,8 @@ a wrong mapping is fixed by editing one line. Unknown skills pass through lowerc
 table only needs the aliases that actually cause duplicates — it grows as new JDs show them.
 """
 
+import unicodedata
+
 # Keys must already be in "clean" form (lowercase, single spaces) because lookups use
 # `_clean(raw)`; a test enforces this. Canonical values must map to themselves (fixed points).
 ALIASES: dict[str, str] = {
@@ -56,7 +58,7 @@ ALIASES: dict[str, str] = {
     "pytorch": "pytorch",
     "torch": "pytorch",
     "tensorflow": "tensorflow",
-    "tf": "tensorflow",
+    # No "tf" alias on purpose: it means Terraform as often as TensorFlow.
     "scikit-learn": "scikit-learn",
     "sklearn": "scikit-learn",
     "scikit learn": "scikit-learn",
@@ -137,8 +139,10 @@ ALIASES: dict[str, str] = {
 
 
 def _clean(raw: str) -> str:
+    # NFC first: Vietnamese diacritics can arrive composed or decomposed depending on the source
+    # (macOS clipboard vs LLM output), and the two forms are different strings.
     # Collapsing internal whitespace makes "Spring   Boot" and "spring boot" the same key.
-    return " ".join(raw.lower().split())
+    return " ".join(unicodedata.normalize("NFC", raw).lower().split())
 
 
 def normalize_one(raw: str) -> str:
