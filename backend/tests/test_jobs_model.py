@@ -94,15 +94,16 @@ async def test_skills_arrays_round_trip(db_session: AsyncSession) -> None:
 async def test_content_hash_is_unique(db_session: AsyncSession) -> None:
     db_session.add(_job("same text"))
     await db_session.flush()
-    db_session.add(_job("same text"))
 
+    # Savepoint: the failing INSERT rolls back only to here, leaving the fixture's outer
+    # transaction intact so its own rollback at teardown still works cleanly.
     with pytest.raises(IntegrityError):
-        await db_session.flush()
+        async with db_session.begin_nested():
+            db_session.add(_job("same text"))
 
 
 @pytest.mark.parametrize(("column", "value"), [("status", "deleted"), ("ingest_status", "running")])
 async def test_invalid_status_values_are_rejected(db_session: AsyncSession, column: str, value: str) -> None:
-    db_session.add(_job(f"bad {column}", **{column: value}))
-
     with pytest.raises(IntegrityError):
-        await db_session.flush()
+        async with db_session.begin_nested():
+            db_session.add(_job(f"bad {column}", **{column: value}))
