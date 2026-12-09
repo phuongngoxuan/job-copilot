@@ -61,6 +61,14 @@ def test_usd_hourly_is_not_guessed() -> None:
         ("$30,000/year", (65, 65)),
         ("Annual salary: $30,000", (65, 65)),
         ("1,000.50 USD", (26, 26)),
+        # Keywords only count right in front of the amount (review round 2).
+        ("Lương tháng 13, annual bonus, up to $2000", (None, 52)),
+        ("Annual leave 15 days; $2000/month", (52, 52)),
+        ("Yearly package (gross): $36,000", (78, 78)),
+        ("Over $2000", (52, None)),
+        ("Max 2 năm OT/tháng, from $1500", (39, None)),
+        ("Lên đến 2000 USD", (None, 52)),
+        ("USD1500 - USD2500", (39, 65)),
         ("$50", (None, None)),  # below any real monthly salary → misread, not a number to store
     ],
 )

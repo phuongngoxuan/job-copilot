@@ -14,7 +14,8 @@ import unicodedata
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
-_USD_RE = re.compile(r"\$|\busd\b|\bus\s?dollars?\b", re.IGNORECASE)
+# (?![a-z]) instead of \b so "USD1500" (no space before the digits) is still USD.
+_USD_RE = re.compile(r"\$|\busd(?![a-z])|\bus\s?dollars?\b", re.IGNORECASE)
 # A VND figure in the text means the LLM's million-VND values are the primary salary; any USD
 # amount alongside it is just an approximate equivalent ("20 - 30 triệu (~$800 - $1,200)").
 _VND_RE = re.compile(r"triệu|\btr\b|\bvn[dđ]\b|\d\s*(?:đ|m)\b|million", re.IGNORECASE)
@@ -22,7 +23,7 @@ _VND_RE = re.compile(r"triệu|\btr\b|\bvn[dđ]\b|\d\s*(?:đ|m)\b|million", re.I
 # 2,000 / 2.000 / 1.5 / 1,000.50, optionally followed by k (thousand).
 _AMOUNT_RE = re.compile(r"(\d+(?:[.,]\d+)*)(?:\s*(k)\b)?", re.IGNORECASE)
 _MARK_BEFORE_RE = re.compile(r"(?:\$|\busd)\s*$", re.IGNORECASE)
-_MARK_AFTER_RE = re.compile(r"^\s*(?:\$|usd\b|us\s?dollars?\b)", re.IGNORECASE)
+_MARK_AFTER_RE = re.compile(r"^\s*(?:\$|usd(?![a-z])|us\s?dollars?\b)", re.IGNORECASE)
 # What may sit between the two ends of a range: "-", "–", "~", "to", "đến", with optional markers.
 _RANGE_GAP_RE = re.compile(r"^\s*(?:\$|usd)?\s*(?:-|–|—|~|to|đến)\s*(?:\$|usd)?\s*$", re.IGNORECASE)
 
@@ -32,11 +33,24 @@ _PERIOD_AFTER_RE = re.compile(
     r"^\s*(?:\$|usd)?\s*(?:/|per|a|mỗi|một)\s*(?P<unit>year|yr|annum|năm|hour|hr|h|giờ|day|ngày)\b",
     re.IGNORECASE,
 )
-_YEARLY_BEFORE_RE = re.compile(r"\b(?:annual|annually|yearly)\b|lương năm", re.IGNORECASE)
 _YEARLY_UNITS = {"year", "yr", "annum", "năm"}
 
-_UPPER_ONLY_RE = re.compile(r"up\s*to|upto|\bmax(?:imum)?\b|under|lên\s*(?:đến|tới)|tối\s*đa", re.IGNORECASE)
-_LOWER_ONLY_RE = re.compile(r"\bfrom\b|at\s*least|\bmin(?:imum)?\b|starting|trên|\btừ\b", re.IGNORECASE)
+# Keywords BEFORE the amount only count when they sit right in front of it (anchored with $ to
+# the end of the prefix): "annual bonus, up to $2000" is monthly, "Annual salary: $30,000" is not.
+_TAIL = r"\s*[:\-]?\s*(?:\$|usd)?\s*$"
+_YEARLY_BEFORE_RE = re.compile(
+    r"(?:\b(?:annual(?:ly)?|yearly)|lương\s+năm|thu\s+nhập\s+năm)"
+    r"(?:\s+(?:salary|package|income|compensation))?(?:\s*\((?:gross|net)\))?" + _TAIL,
+    re.IGNORECASE,
+)
+_UPPER_ONLY_RE = re.compile(
+    r"(?:\bup\s*to|\bupto|\bmax(?:imum)?|\bunder|\bbelow|lên\s*(?:đến|tới)|tối\s*đa)" + _TAIL, re.IGNORECASE
+)
+_LOWER_ONLY_RE = re.compile(
+    r"(?:\bfrom|\bat\s*least|\bmin(?:imum)?|\bstarting(?:\s+(?:from|at))?|\bover|\babove|trên|hơn|\btừ|>)"
+    + _TAIL,
+    re.IGNORECASE,
+)
 # "2000$+" means "at least 2000", but "$3,000 + 13th month" is a bonus, not a lower bound.
 _PLUS_AFTER_RE = re.compile(r"^\s*(?:\$|usd)?\s*\+(?!\s*\d)", re.IGNORECASE)
 
