@@ -79,6 +79,13 @@ describe("check-structure", () => {
     ]);
   });
 
+  it("file .ts đi kèm trong components/ không camelCase bị bắt", () => {
+    write("components/NavHelpers.ts");
+    expect(rulesFor(checkStructure(srcDir), "components/NavHelpers.ts")).toEqual([
+      "component-name",
+    ]);
+  });
+
   it("thư mục con của components/ không kebab-case bị bắt", () => {
     write("components/JobTable/Row.tsx");
     expect(rulesFor(checkStructure(srcDir), "components/JobTable")).toEqual(["component-name"]);

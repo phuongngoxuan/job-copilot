@@ -9,9 +9,9 @@
 // Dùng: `node scripts/check-structure.mjs` (đã gắn vào `npm run lint`).
 // Thoát mã 1 và in danh sách vi phạm nếu có.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 // Thư mục cấp 1 được phép trong src/. Thêm thư mục mới = sửa danh sách này
 // (có chủ đích, hiện trong diff) thay vì để cấu trúc trôi dần.
@@ -192,7 +192,19 @@ export function checkStructure(srcDir) {
   return violations;
 }
 
-const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+// realpath cả hai vế: nếu repo nằm sau symlink/junction/`subst`, import.meta.url là đường
+// thật còn argv[1] thì không → so trực tiếp sẽ ra false và lint im lặng "pass" mà không kiểm gì.
+function isRunDirectly() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]);
+  } catch {
+    // argv[1] không tồn tại trên đĩa (vd. chạy qua REPL) → chắc chắn không phải CLI của file này.
+    return false;
+  }
+}
+
+const isMain = isRunDirectly();
 if (isMain) {
   const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
   const violations = checkStructure(srcDir);
