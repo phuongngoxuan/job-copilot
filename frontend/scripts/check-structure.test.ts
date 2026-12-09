@@ -70,33 +70,31 @@ describe("check-structure", () => {
     expect(rulesFor(v, "pages/settingsPage.tsx")).toEqual(["page-name"]);
   });
 
+  // Tên mẫu khác hẳn file trong cây hợp lệ: ổ đĩa Windows không phân biệt hoa/thường,
+  // "emptyState.tsx" sẽ ghi đè "EmptyState.tsx" và test không còn kiểm được gì.
   it("component .tsx không PascalCase bị bắt", () => {
-    write("components/emptyState.tsx");
-    expect(rulesFor(checkStructure(srcDir), "components/emptyState.tsx")).toEqual([
+    write("components/scoreBadge.tsx");
+    expect(rulesFor(checkStructure(srcDir), "components/scoreBadge.tsx")).toEqual([
       "component-name",
     ]);
   });
 
   it("thư mục con của components/ không kebab-case bị bắt", () => {
     write("components/JobTable/Row.tsx");
-    expect(rulesFor(checkStructure(srcDir), "components/JobTable")).toEqual([
-      "component-name",
-    ]);
+    expect(rulesFor(checkStructure(srcDir), "components/JobTable")).toEqual(["component-name"]);
   });
 
   it("component shadcn trong ui/ không kebab-case bị bắt", () => {
     write("components/ui/DropdownMenu.tsx");
-    expect(rulesFor(checkStructure(srcDir), "components/ui/DropdownMenu.tsx")).toEqual([
-      "ui-name",
-    ]);
+    expect(rulesFor(checkStructure(srcDir), "components/ui/DropdownMenu.tsx")).toEqual(["ui-name"]);
   });
 
   it("hook không dạng use<Tên>.ts bị bắt", () => {
     write("hooks/jobs.ts");
-    write("hooks/usejobs.ts");
+    write("hooks/useprofile.ts");
     const v = checkStructure(srcDir);
     expect(rulesFor(v, "hooks/jobs.ts")).toEqual(["hook-name"]);
-    expect(rulesFor(v, "hooks/usejobs.ts")).toEqual(["hook-name"]);
+    expect(rulesFor(v, "hooks/useprofile.ts")).toEqual(["hook-name"]);
   });
 
   it("gọi fetch ngoài src/api bị bắt (kể cả window.fetch)", () => {
@@ -122,9 +120,7 @@ describe("check-structure", () => {
 
   it("mã màu hex trong .tsx bị bắt", () => {
     write("components/Badge.tsx", "export const c = 'text-[#ff0000]';\n");
-    expect(rulesFor(checkStructure(srcDir), "components/Badge.tsx")).toEqual([
-      "hex-color",
-    ]);
+    expect(rulesFor(checkStructure(srcDir), "components/Badge.tsx")).toEqual(["hex-color"]);
   });
 
   it("test không đặt cạnh file nguồn bị bắt", () => {
@@ -136,8 +132,6 @@ describe("check-structure", () => {
 
   it("test dùng .spec thay vì .test bị bắt", () => {
     write("lib/theme.spec.tsx");
-    expect(rulesFor(checkStructure(srcDir), "lib/theme.spec.tsx")).toEqual([
-      "test-location",
-    ]);
+    expect(rulesFor(checkStructure(srcDir), "lib/theme.spec.tsx")).toEqual(["test-location"]);
   });
 });
