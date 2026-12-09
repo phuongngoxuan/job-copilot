@@ -86,14 +86,15 @@
   - [x] lint, typecheck, test, build pass; `ui-reviewer` APPROVE 4 ảnh shell
 
 ### T-004 · AI client wrapper + nhật ký chi phí
-- **Status:** todo · **Owner:** agent · **Deps:** T-002 · **Size:** M
+- **Status:** review (PR #7) · **Owner:** agent · **Deps:** T-002 · **Size:** M
 - **Files:** `backend/app/ai/client.py`, `backend/app/db/models.py` (bảng `ai_calls`), migration, `backend/tests/fakes.py`, `backend/tests/test_ai_client.py`
+- **Ghi chú:** thực tế `fake_llm` ở `tests/conftest.py` và test ở `tests/ai/test_client.py` (rule kiến trúc T-006a). Review round 1: APPROVE (5 MINOR, đã sửa 4). Giá model trong config cần người xác minh.
 - **Làm:** hàm `call(task, model, system, messages, tools=None, tool_choice=None, prompt_version, max_tokens)`; retry 3 lần (backoff 1s/2s/4s) với 429/5xx/timeout; timeout 60s; ghi `ai_calls` (token vào/ra/cache, cost tính từ bảng giá trong config, latency, success, error). Hỗ trợ `cache_control` cho system prompt. **Budget guard:** tổng chi phí hôm nay ≥ `AI_DAILY_BUDGET_USD` → raise `BudgetExceeded`. Fixture `fake_llm` trả response định sẵn theo `task`.
 - **Acceptance:**
-  - [ ] Test: retry khi 529/timeout rồi thành công; hết retry → lỗi có thông điệp rõ
-  - [ ] Test: mỗi lần gọi ghi đúng 1 dòng `ai_calls` (cả khi lỗi)
-  - [ ] Test: vượt budget → `BudgetExceeded`, không gọi API
-  - [ ] Không file nào khác import `anthropic` (test grep)
+  - [x] Test: retry khi 529/timeout rồi thành công; hết retry → lỗi có thông điệp rõ
+  - [x] Test: mỗi lần gọi ghi đúng 1 dòng `ai_calls` (cả khi lỗi)
+  - [x] Test: vượt budget → `BudgetExceeded`, không gọi API
+  - [x] Không file nào khác import `anthropic` (test grep)
 
 ### T-005a · Hạ tầng test: JD mẫu + helper chụp ảnh
 - **Status:** todo · **Owner:** agent · **Deps:** T-002, T-003 · **Size:** S
