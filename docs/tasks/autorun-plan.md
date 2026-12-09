@@ -156,3 +156,4 @@ PR: `gh pr create --base <branch trước> --title "T-xxx: <tiêu đề>"`, body
 | 4 | T-003 | feat/T-003-frontend-skeleton | #5 | review | |
 | 5 | T-006b | feat/T-006b-frontend-structure-lint | #6 | review | Từng blocked vì push cần duyệt (blocked.md, đã xử lý) |
 | 6 | T-004 | feat/T-004-ai-client | #7 | review | Giá model trong config cần người xác minh |
+| 7 | T-005a | feat/T-005a-test-fixtures | #8 | review | |

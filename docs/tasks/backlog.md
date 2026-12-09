@@ -97,12 +97,12 @@
   - [x] Không file nào khác import `anthropic` (test grep)
 
 ### T-005a · Hạ tầng test: JD mẫu + helper chụp ảnh
-- **Status:** todo · **Owner:** agent · **Deps:** T-002, T-003 · **Size:** S
+- **Status:** review (PR #8) · **Owner:** agent · **Deps:** T-002, T-003 · **Size:** S
 - **Files:** `backend/tests/data/jds/*.txt` (10 JD mẫu ẩn danh, VN + EN), `frontend/tests/visual/helpers.ts`
-- **Ghi chú:** tách từ T-005 (08/12) — seed cần các bảng jobs/profile/stories/applications chưa tồn tại ở Sprint 0.
+- **Ghi chú:** tách từ T-005 (08/12) — seed cần các bảng jobs/profile/stories/applications chưa tồn tại ở Sprint 0. Review round 1: APPROVE (2 MINOR + 2 NIT, đã xử lý). `shell.spec.ts` đã chuyển sang dùng `snap`; timeout Playwright 120s (dev server compile lần đầu chậm trên máy yếu).
 - **Acceptance:**
-  - [ ] 10 file JD (≥ 4 tiếng Việt, ≥ 4 tiếng Anh, có JD ghi lương USD và "Thoả thuận")
-  - [ ] Helper Playwright `snap(page, name)` chụp 1280/375 × light/dark
+  - [x] 10 file JD (≥ 4 tiếng Việt, ≥ 4 tiếng Anh, có JD ghi lương USD và "Thoả thuận")
+  - [x] Helper Playwright `snap(page, name)` chụp 1280/375 × light/dark
 
 ### T-006a · Lint kiến trúc & cấu trúc backend
 - **Status:** review (PR #3) · **Owner:** agent · **Deps:** T-001 · **Size:** S
