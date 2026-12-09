@@ -1,0 +1,143 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { checkStructure } from "./check-structure.mjs";
+
+// Acceptance T-006b: mỗi quy tắc phải chứng minh được là BẮT được vi phạm.
+// Mỗi test dựng một cây src/ tối thiểu hợp lệ trong thư mục tạm, thêm đúng
+// MỘT vi phạm, rồi kiểm tra script báo đúng quy tắc và đúng file.
+
+type Violation = { rule: string; file: string; message: string };
+
+let srcDir: string;
+
+function write(relPath: string, content = "export {};\n"): void {
+  const full = join(srcDir, relPath);
+  mkdirSync(dirname(full), { recursive: true });
+  writeFileSync(full, content);
+}
+
+function rulesFor(violations: Violation[], file: string): string[] {
+  return violations.filter((v) => v.file === file).map((v) => v.rule);
+}
+
+beforeEach(() => {
+  srcDir = join(mkdtempSync(join(tmpdir(), "jc-structure-")), "src");
+  // Cây mẫu hợp lệ: mọi quy tắc đều pass.
+  write("main.tsx");
+  write("App.tsx");
+  write("index.css", "body {}\n");
+  write("api/client.ts", "export const get = (u: string) => fetch(u);\n");
+  write("components/EmptyState.tsx");
+  write("components/layout/AppShell.tsx");
+  write("components/layout/AppShell.test.tsx");
+  write("components/layout/navItems.ts");
+  write("components/ui/button.tsx");
+  write("components/ui/dropdown-menu.tsx");
+  write("hooks/useJobs.ts");
+  write("lib/theme.tsx");
+  write("pages/InboxPage.tsx");
+  write("test/setup.ts");
+  write("test/no-hex-colors.test.ts");
+});
+
+afterEach(() => {
+  rmSync(dirname(srcDir), { recursive: true, force: true });
+});
+
+describe("check-structure", () => {
+  it("cây hợp lệ không có vi phạm", () => {
+    expect(checkStructure(srcDir)).toEqual([]);
+  });
+
+  it("thư mục cấp 1 lạ trong src/ bị bắt", () => {
+    write("utils/format.ts");
+    expect(rulesFor(checkStructure(srcDir), "utils")).toEqual(["top-level"]);
+  });
+
+  it("file lạ ở gốc src/ bị bắt", () => {
+    write("helpers.ts");
+    expect(rulesFor(checkStructure(srcDir), "helpers.ts")).toEqual(["top-level"]);
+  });
+
+  it("trang không theo dạng <Tên>Page.tsx bị bắt", () => {
+    write("pages/Inbox.tsx");
+    write("pages/settingsPage.tsx");
+    const v = checkStructure(srcDir);
+    expect(rulesFor(v, "pages/Inbox.tsx")).toEqual(["page-name"]);
+    expect(rulesFor(v, "pages/settingsPage.tsx")).toEqual(["page-name"]);
+  });
+
+  it("component .tsx không PascalCase bị bắt", () => {
+    write("components/emptyState.tsx");
+    expect(rulesFor(checkStructure(srcDir), "components/emptyState.tsx")).toEqual([
+      "component-name",
+    ]);
+  });
+
+  it("thư mục con của components/ không kebab-case bị bắt", () => {
+    write("components/JobTable/Row.tsx");
+    expect(rulesFor(checkStructure(srcDir), "components/JobTable")).toEqual([
+      "component-name",
+    ]);
+  });
+
+  it("component shadcn trong ui/ không kebab-case bị bắt", () => {
+    write("components/ui/DropdownMenu.tsx");
+    expect(rulesFor(checkStructure(srcDir), "components/ui/DropdownMenu.tsx")).toEqual([
+      "ui-name",
+    ]);
+  });
+
+  it("hook không dạng use<Tên>.ts bị bắt", () => {
+    write("hooks/jobs.ts");
+    write("hooks/usejobs.ts");
+    const v = checkStructure(srcDir);
+    expect(rulesFor(v, "hooks/jobs.ts")).toEqual(["hook-name"]);
+    expect(rulesFor(v, "hooks/usejobs.ts")).toEqual(["hook-name"]);
+  });
+
+  it("gọi fetch ngoài src/api bị bắt (kể cả window.fetch)", () => {
+    write("pages/TodayPage.tsx", "export const x = () => fetch('/api/jobs');\n");
+    write("lib/net.ts", "export const y = () => window.fetch('/api');\n");
+    const v = checkStructure(srcDir);
+    expect(rulesFor(v, "pages/TodayPage.tsx")).toEqual(["fetch-outside-api"]);
+    expect(rulesFor(v, "lib/net.ts")).toEqual(["fetch-outside-api"]);
+  });
+
+  it("refetch/prefetchQuery và fetch trong comment không bị bắt nhầm", () => {
+    write(
+      "pages/TodayPage.tsx",
+      [
+        "// không gọi fetch( trực tiếp ở đây",
+        "/* fetch('/x') */",
+        "export const z = (q: { refetch(): void }) => q.refetch();",
+        "",
+      ].join("\n"),
+    );
+    expect(checkStructure(srcDir)).toEqual([]);
+  });
+
+  it("mã màu hex trong .tsx bị bắt", () => {
+    write("components/Badge.tsx", "export const c = 'text-[#ff0000]';\n");
+    expect(rulesFor(checkStructure(srcDir), "components/Badge.tsx")).toEqual([
+      "hex-color",
+    ]);
+  });
+
+  it("test không đặt cạnh file nguồn bị bắt", () => {
+    write("components/Orphan.test.tsx");
+    expect(rulesFor(checkStructure(srcDir), "components/Orphan.test.tsx")).toEqual([
+      "test-location",
+    ]);
+  });
+
+  it("test dùng .spec thay vì .test bị bắt", () => {
+    write("lib/theme.spec.tsx");
+    expect(rulesFor(checkStructure(srcDir), "lib/theme.spec.tsx")).toEqual([
+      "test-location",
+    ]);
+  });
+});
