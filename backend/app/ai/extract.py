@@ -15,6 +15,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from app.ai.client import AIClient, LLMResponse
+from app.ai.guard import apply_injection_guard, scan_for_injection
 from app.ai.salary import normalize_salary
 from app.ai.schemas import JobExtraction
 
@@ -97,6 +98,13 @@ async def extract_job(jd_text: str, client: AIClient) -> JobExtraction:
     if not jd_text.strip():
         raise ExtractionError("JD is empty")
 
+    # Scanned before the call, applied after validation: the guard must not depend on the model
+    # having noticed (or obeyed) anything (T-014).
+    scan = scan_for_injection(jd_text)
+    if scan.suspicious:
+        # Quotes only, never the whole JD: logs must not become a second copy of untrusted text.
+        logger.warning("extract_jd: possible prompt injection in JD: %s", scan.quotes)
+
     first_message: dict[str, Any] = {"role": "user", "content": wrap_jd(jd_text)}
     messages: list[dict[str, Any]] = [first_message]
     last_error = ""
@@ -126,7 +134,9 @@ async def extract_job(jd_text: str, client: AIClient) -> JobExtraction:
                 last_error = _format_validation_error(exc)
                 messages = _retry_messages(first_message, tool_call, last_error)
             else:
-                return _apply_salary_rules(extraction, client.settings.usd_vnd_rate)
+                # Guard before salary rules: a planted salary_raw must not reach the USD conversion.
+                guarded = apply_injection_guard(extraction, scan)
+                return _apply_salary_rules(guarded, client.settings.usd_vnd_rate)
         logger.warning("extract_jd attempt %d/%d invalid: %s", attempt, MAX_ATTEMPTS, last_error)
 
     raise ExtractionError(f"invalid extraction after {MAX_ATTEMPTS} attempts: {last_error}")
