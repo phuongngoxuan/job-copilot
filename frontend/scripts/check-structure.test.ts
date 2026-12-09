@@ -131,7 +131,29 @@ describe("check-structure", () => {
   });
 
   it("test dùng .spec thay vì .test bị bắt", () => {
-    write("lib/theme.spec.tsx");
-    expect(rulesFor(checkStructure(srcDir), "lib/theme.spec.tsx")).toEqual(["test-location"]);
+    // Đặt trong src/test: ở đó chỉ nhánh .spec bắt được (nhánh "cạnh file nguồn" được miễn),
+    // nên test này fail nếu nhánh .spec bị xoá.
+    write("test/guard.spec.ts");
+    expect(rulesFor(checkStructure(srcDir), "test/guard.spec.ts")).toEqual(["test-location"]);
+  });
+
+  it("test lệch hoa/thường với file nguồn bị bắt trên mọi hệ điều hành", () => {
+    // Cặp tên mới (không trùng file nào trong cây mẫu) để Windows không ghi đè lên file sẵn có.
+    write("components/ScoreChart.tsx");
+    write("components/Scorechart.test.tsx");
+    expect(rulesFor(checkStructure(srcDir), "components/Scorechart.test.tsx")).toEqual([
+      "test-location",
+    ]);
+  });
+
+  it("optional call fetch?.() ngoài src/api bị bắt", () => {
+    write("lib/net.ts", "export const f = () => fetch?.('/x');\n");
+    expect(rulesFor(checkStructure(srcDir), "lib/net.ts")).toEqual(["fetch-outside-api"]);
+  });
+
+  it("asset không phải code trong components/ không bị luật tên", () => {
+    write("components/layout/logo.svg", "<svg/>");
+    write("components/Button.module.css", ".a {}");
+    expect(checkStructure(srcDir)).toEqual([]);
   });
 });

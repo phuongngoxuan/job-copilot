@@ -9,7 +9,7 @@
 // Dùng: `node scripts/check-structure.mjs` (đã gắn vào `npm run lint`).
 // Thoát mã 1 và in danh sách vi phạm nếu có.
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -34,8 +34,9 @@ const UI_RE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*(\.test)?\.tsx?$/;
 const HOOK_RE = /^use[A-Z][A-Za-z0-9]*(\.test)?\.tsx?$/;
 // Cùng regex với src/test/no-hex-colors.test.ts (T-003) để hai nơi không lệch nhau.
 const HEX_COLOR_RE = /#[0-9a-fA-F]{3,8}\b/;
-// \b trước "fetch" nên `refetch(`/`prefetchQuery(` không khớp; `window.fetch(` vẫn khớp.
-const FETCH_CALL_RE = /\bfetch\s*\(/;
+// \b trước "fetch" nên `refetch(`/`prefetchQuery(` không khớp; `window.fetch(`, `fetch?.(` vẫn khớp.
+// Không bắt alias (`const f = window.fetch; f(u)`): đó là cố tình lách, để code review bắt.
+const FETCH_CALL_RE = /\bfetch\s*(\?\.\s*)?\(/;
 const TEST_FILE_RE = /\.(test|spec)\.tsx?$/;
 const CODE_FILE_RE = /\.tsx?$/;
 
@@ -63,6 +64,8 @@ function walk(dir) {
 // Bỏ comment trước khi tìm fetch(, để câu giải thích kiểu "không gọi fetch( ở đây"
 // không bị tính là vi phạm. Chỉ bỏ `//` đứng đầu dòng hoặc sau khoảng trắng,
 // nên URL "http://..." trong chuỗi không bị cắt.
+// Giới hạn đã biết (heuristic, không parse JS): chuỗi chứa "/*" hoặc " //" có thể làm
+// cắt nhầm code phía sau → lọt vi phạm (false negative), không bao giờ báo nhầm.
 function stripComments(source) {
   return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
 }
@@ -130,7 +133,10 @@ export function checkStructure(srcDir) {
         );
       }
     } else if (top === "components") {
-      const ok = name.endsWith(".tsx") ? COMPONENT_TSX_RE.test(name) : COMPONENT_TS_RE.test(name);
+      // Chỉ đặt luật tên cho code; asset (svg, css module) giữ tên theo thói quen riêng.
+      const ok = name.endsWith(".tsx")
+        ? COMPONENT_TSX_RE.test(name)
+        : !name.endsWith(".ts") || COMPONENT_TS_RE.test(name);
       if (!ok) {
         add(
           "component-name",
@@ -154,8 +160,10 @@ export function checkStructure(srcDir) {
         );
       } else if (top !== "test") {
         const base = name.replace(/\.test\.tsx?$/, "");
-        const dir = dirname(full);
-        if (!existsSync(join(dir, `${base}.tsx`)) && !existsSync(join(dir, `${base}.ts`))) {
+        // So tên trong readdir thay vì existsSync: Windows không phân biệt hoa/thường nên
+        // existsSync("Appshell.tsx") vẫn true khi chỉ có AppShell.tsx → local xanh, CI Linux đỏ.
+        const siblings = readdirSync(dirname(full));
+        if (!siblings.includes(`${base}.tsx`) && !siblings.includes(`${base}.ts`)) {
           add("test-location", rel, `test phải đặt cạnh file nguồn ${base}.ts(x) cùng thư mục`);
         }
       }
