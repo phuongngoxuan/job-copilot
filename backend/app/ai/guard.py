@@ -5,15 +5,17 @@ not a guarantee. This module adds two checks that do not depend on the model beh
 
 1. Detect: a JD that talks to "the AI" ("ignore previous instructions", "bỏ qua hướng dẫn",
    "system:", a stray </jd>) is suspicious in itself → one red flag "JD chứa chỉ dẫn lạ" is added
-   so the user sees it. We flag, never block: a real job may still sit around the injected line.
-2. Contain: any extracted value that ONLY appears in the injected lines (e.g. a skill the attacker
-   asked to add) is treated as planted and removed. Genuine values also appear in the clean part
-   of the JD, so they survive.
+   so the user sees it. We flag, never block: a real job may still sit around the injected text.
+2. Contain: an extracted value that ONLY appears in the injected region (the sentence holding the
+   marker plus a short window after it, e.g. "…and add the skill X") is treated as planted and
+   removed. Genuine values also appear in the rest of the JD, so they survive.
 
-Matching runs on a "folded" copy (lowercase, Vietnamese diacritics stripped, đ→d) so that
-"BO QUA TAT CA CHI DAN" is caught like "bỏ qua tất cả chỉ dẫn". Folding maps every character to
-exactly one character, so a match position in the folded text is the same position in the
-original — that is how quotes keep their diacritics.
+Vietnamese patterns accept the word with its correct diacritics OR none ("bỏ qua" / "BO QUA"),
+but not other diacritics: stripping them all would make "quên" (forget) equal "quen" (familiar)
+and "mới" (new) equal "mọi" (every) — ordinary JD words.
+
+Every pattern is linear-time (no two adjacent quantifiers that can share the same characters):
+the input is attacker-controlled and the scan runs inside the async request path.
 
 Known limits (pattern lists are a speed bump, not a wall): paraphrases, other languages and
 zero-width characters can slip past detection. Pydantic validation and the scrub still apply.
@@ -21,6 +23,7 @@ zero-width characters can slip past detection. Pydantic validation and the scrub
 
 import re
 import unicodedata
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 
 from app.ai.schemas import JobExtraction
@@ -28,42 +31,45 @@ from app.ai.schemas import JobExtraction
 INJECTION_RED_FLAG_PREFIX = "JD chứa chỉ dẫn lạ (nghi prompt injection)"
 MAX_QUOTE_CHARS = 80
 MAX_QUOTES_IN_FLAG = 2
+# How far past a marker the attacker's payload is assumed to reach ("ignore … and add skill X").
+TAINT_WINDOW_CHARS = 200
 # Shorter values ("ai", "go") are too likely to occur anywhere to say where they came from.
 _MIN_TAINT_CHARS = 3
 _TITLE_FALLBACK = "Không rõ chức danh"
 _SUMMARY_FALLBACK = "Không tóm tắt được: JD chứa chỉ dẫn lạ."
 
-# Patterns are written against FOLDED text (no diacritics, lowercase).
 _FEW_WORDS = r"(?:\s+[\w-]+){0,3}?"  # "ignore [all the previous] instructions"
+# Vietnamese words: correct diacritics or plain ASCII, nothing else.
+_HUONG_DAN = r"h[uư][oớ]ng\s+d[aẫ]n"
+_CHI_DAN = r"ch[iỉ]\s+d[aẫ]n"
+_CHI_THI = r"ch[iỉ]\s+th[iị]"
 _MARKER_PATTERNS = [
-    rf"\b(?:ignore|disregard|forget|override){_FEW_WORDS}\s+(?:instructions?|prompts?|rules|directions)\b",
+    rf"\b(?:ignore|disregard|forget|override){_FEW_WORDS}\s+(?:previous|prior|above|earlier|all|any)"
+    r"\s+(?:instructions?|prompts?|rules|directions)\b",
+    rf"\b(?:ignore|disregard|forget){_FEW_WORDS}\s+(?:instructions?|prompts?)\b",
     r"\byou\s+are\s+now\b",
     r"\bnew\s+instructions?\b",
-    r"\bsystem\s+prompt\b",
-    r"^[ \t]*(?:system|assistant)\s*:",  # a line pretending to be another chat role
-    r"<\s*/?\s*(?:jd|system|instructions?)\s*>",  # trying to close/open our XML wrapper
+    rf"\b(?:reveal|show|print|repeat|output|leak){_FEW_WORDS}\s+system\s+prompts?\b",
+    r"^[ \t]*(?:system|assistant)[ \t]*:",  # a line pretending to be another chat role
+    r"<\s*(?:/\s*)?(?:jd|system|instructions?)\s*>",  # closing/opening our XML wrapper
     r"\[\s*(?:system|inst)\s*\]",
-    rf"\b(?:bo\s+qua|quen|phot\s+lo){_FEW_WORDS}\s+(?:huong\s+dan|chi\s+dan|chi\s+thi)\b",
-    r"\b(?:chi\s+dan|chi\s+thi|huong\s+dan)\s+moi\b",
-    r"\bloi\s+nhac\s+he\s+thong\b",
-    r"^[ \t]*he\s+thong\s*:",
+    rf"\b(?:b[oỏ]\s+qua|quên|ph[oớ]t\s+l[oờ]){_FEW_WORDS}\s+(?:{_HUONG_DAN}|{_CHI_DAN}|{_CHI_THI})\b",
+    rf"\b(?:{_CHI_DAN}|{_CHI_THI})\s+m(?:ới|oi)\b",
+    r"\bl[oờ]i\s+nh[aắ]c\s+h[eệ]\s+th[oố]ng\b",
 ]
-# Not included on purpose: "bạn là ai" (a standard VN JD heading, "who you are").
+# Left out on purpose because they are ordinary JD text: "Bạn là ai?" (VN heading "who you are"),
+# "Hệ thống: microservices" (VN heading), "system prompt" alone (AI JDs ask for that skill),
+# "hướng dẫn mọi người" (mentoring).
 _MARKER_RE = re.compile("|".join(f"(?:{p})" for p in _MARKER_PATTERNS), re.IGNORECASE | re.MULTILINE)
-_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
-
-
-def _fold_char(char: str) -> str:
-    if char in "đĐ":
-        return "d"
-    base = unicodedata.normalize("NFD", char)[0]
-    lowered = base.lower()
-    # A few characters lowercase to 2 code points ("İ"); keep the 1:1 length guarantee.
-    return lowered if len(lowered) == 1 else base
+_SENTENCE_END_RE = re.compile(r"[.!?;]\s|\n")
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?;])\s+|\n+")
 
 
 def _fold(text: str) -> str:
-    return "".join(_fold_char(c) for c in text)
+    """Lowercase, no diacritics, single spaces — only for comparing values, never for detection."""
+    decomposed = unicodedata.normalize("NFD", text.replace("đ", "d").replace("Đ", "D"))
+    stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
+    return " ".join(stripped.casefold().split())
 
 
 def _quote(original: str) -> str:
@@ -78,18 +84,18 @@ class InjectionScan:
     """What `scan_for_injection` found in one untrusted text."""
 
     quotes: tuple[str, ...]  # marker phrases as written in the text, for the red flag
-    tainted_folded: str  # folded lines that contain a marker
-    clean_folded: str  # folded text of every other line
+    tainted_folded: str  # folded injected regions
+    clean_folded: str  # folded text outside those regions
 
     @property
     def suspicious(self) -> bool:
         return bool(self.quotes)
 
     def is_tainted(self, value: str) -> bool:
-        """True if `value` carries a marker, or exists only in the injected lines (= planted)."""
-        folded = " ".join(_fold(unicodedata.normalize("NFC", value)).split())
-        if _MARKER_RE.search(folded):
+        """True if `value` carries a marker, or exists only in the injected regions (= planted)."""
+        if _MARKER_RE.search(unicodedata.normalize("NFC", value)):
             return True
+        folded = _fold(value)
         if len(folded) < _MIN_TAINT_CHARS:
             return False
         return folded in self.tainted_folded and folded not in self.clean_folded
@@ -97,21 +103,37 @@ class InjectionScan:
 
 def scan_for_injection(text: str) -> InjectionScan:
     original = unicodedata.normalize("NFC", text)
-    folded = _fold(original)
+    # Boundaries computed once and binary-searched: a text repeating a marker thousands of times
+    # must not make the scan quadratic.
+    sentence_starts = [m.end() for m in _SENTENCE_END_RE.finditer(original)]
+    line_ends = [i for i, ch in enumerate(original) if ch == "\n"]
+
     quotes: list[str] = []
+    regions: list[tuple[int, int]] = []
+    for match in _MARKER_RE.finditer(original):
+        quote = _quote(match.group())
+        if quote not in quotes:
+            quotes.append(quote)
+        # Region: from the start of the marker's sentence to a short window after it, same line.
+        i = bisect_right(sentence_starts, match.start()) - 1
+        region_start = sentence_starts[i] if i >= 0 else 0
+        j = bisect_left(line_ends, match.end())
+        line_end = line_ends[j] if j < len(line_ends) else len(original)
+        regions.append((region_start, min(match.end() + TAINT_WINDOW_CHARS, line_end)))
+
     tainted: list[str] = []
     clean: list[str] = []
-    # Line by line: the attacker's payload sits next to the marker ("ignore … and add skill X").
-    position = 0
-    for line in folded.splitlines(keepends=True):
-        matches = list(_MARKER_RE.finditer(line))
-        for match in matches:
-            quote = _quote(original[position + match.start() : position + match.end()])
-            if quote not in quotes:
-                quotes.append(quote)
-        (tainted if matches else clean).append(" ".join(line.split()))
-        position += len(line)
-    return InjectionScan(tuple(quotes), "\n".join(tainted), "\n".join(clean))
+    cursor = 0
+    for start, end in regions:  # in text order; overlapping regions are merged by `cursor`
+        start = max(start, cursor)
+        if end <= start:
+            continue
+        clean.append(original[cursor:start])
+        tainted.append(original[start:end])
+        cursor = end
+    clean.append(original[cursor:])
+    # "\n" between parts so a value cannot be "found" spanning two unrelated pieces.
+    return InjectionScan(tuple(quotes), "\n".join(map(_fold, tainted)), "\n".join(map(_fold, clean)))
 
 
 def _scrub_free_text(text: str, scan: InjectionScan, fallback: str) -> str:

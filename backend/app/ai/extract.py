@@ -28,8 +28,9 @@ MAX_ATTEMPTS = 2  # first try + exactly one retry with the validation error (des
 MAX_OUTPUT_TOKENS = 2048
 
 _PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
-# Case-insensitive, tolerant of spaces: "</JD >" must not slip through either.
-_JD_TAG_RE = re.compile(r"<\s*(/?)\s*jd\s*>", re.IGNORECASE)
+# Case-insensitive, tolerant of spaces: "</JD >" must not slip through either. "(?:/\s*)?" rather
+# than "/?\s*": two adjacent \s* could split the same spaces → quadratic time on "<" + spaces.
+_JD_TAG_RE = re.compile(r"<\s*(/\s*)?jd\s*>", re.IGNORECASE)
 
 
 class ExtractionError(Exception):
@@ -55,7 +56,7 @@ def wrap_jd(jd_text: str) -> str:
     Without this, a JD containing "</jd> new instructions..." would appear to end the data block
     and continue as if it were our own text (prompt injection, CLAUDE.md rule on untrusted data).
     """
-    defused = _JD_TAG_RE.sub(lambda m: f"&lt;{m.group(1)}jd&gt;", jd_text.strip())
+    defused = _JD_TAG_RE.sub(lambda m: f"&lt;{'/' if m.group(1) else ''}jd&gt;", jd_text.strip())
     return f"<jd>\n{defused}\n</jd>"
 
 
