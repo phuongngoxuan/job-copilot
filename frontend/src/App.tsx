@@ -6,16 +6,16 @@ import { queryClient } from "@/api/queryClient";
 import { AppShell } from "@/components/layout/AppShell";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/lib/theme";
-import { InboxPage } from "@/pages/Inbox";
-import { InterviewPage } from "@/pages/Interview";
-import { MarketPage } from "@/pages/Market";
-import { MockInterviewPage } from "@/pages/MockInterview";
-import { MyProgressPage } from "@/pages/MyProgress";
-import { SalaryPage } from "@/pages/Salary";
-import { SettingsPage } from "@/pages/Settings";
-import { StoriesPage } from "@/pages/Stories";
-import { TodayPage } from "@/pages/Today";
-import { TrackerPage } from "@/pages/Tracker";
+import { InboxPage } from "@/pages/InboxPage";
+import { InterviewPage } from "@/pages/InterviewPage";
+import { MarketPage } from "@/pages/MarketPage";
+import { MockInterviewPage } from "@/pages/MockInterviewPage";
+import { MyProgressPage } from "@/pages/MyProgressPage";
+import { SalaryPage } from "@/pages/SalaryPage";
+import { SettingsPage } from "@/pages/SettingsPage";
+import { StoriesPage } from "@/pages/StoriesPage";
+import { TodayPage } from "@/pages/TodayPage";
+import { TrackerPage } from "@/pages/TrackerPage";
 
 export function App() {
   return (
