@@ -91,6 +91,9 @@ def never_called(request: httpx.Request) -> httpx.Response:
         "http://[::1]/",
         "http://[fe80::1]/",
         "http://[::ffff:127.0.0.1]/",  # IPv4-mapped IPv6 wrapping loopback
+        "http://[64:ff9b::a00:1]/",  # NAT64 → 10.0.0.1; Python calls this range global
+        "http://[::7f00:1]/",  # deprecated IPv4-compatible → 127.0.0.1
+        "http://[fec0::1]/",  # deprecated site-local
     ],
 )
 async def test_blocks_internal_ip_literals_without_sending_request(url: str) -> None:
@@ -199,6 +202,18 @@ async def test_connects_to_the_checked_ip_not_a_fresh_dns_lookup() -> None:
     assert request.url.raw_path == b"/job/1?x=2"
     assert request.headers["host"] == "jobs.example.com:8443"
     assert request.extensions["sni_hostname"] == "jobs.example.com"
+    # Uncompressed only, so the 2 MB cap is not dodged by a gzip bomb.
+    assert request.headers["accept-encoding"] == "identity"
+
+
+async def test_allows_public_ipv6_and_nat64_of_public_ipv4() -> None:
+    transport, seen = recording_transport(lambda request: html_response())
+    resolver = fake_resolver({"v6.example": ["2606:4700::1111", "64:ff9b::5db8:d822"]})
+
+    text = await fetch_url_text("https://v6.example/job", transport=transport, resolver=resolver)
+
+    assert "Senior Python Developer" in text
+    assert seen[0].url.host == "2606:4700::1111"
 
 
 async def test_follows_relative_redirect_on_public_host() -> None:

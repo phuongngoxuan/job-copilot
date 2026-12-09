@@ -8,7 +8,9 @@ metadata) or http://127.0.0.1:5432/ would make *our* server talk to internal ser
   public — one internal answer blocks the whole host;
 - the request is sent to the IP we just checked (Host header + TLS SNI keep the original name),
   so a second DNS lookup inside httpx cannot be rebound to an internal IP (DNS rebinding);
-- redirects are followed by hand (max 3) so each target goes through the same check;
+- redirects are followed by hand (max 3) so each target goes through the same check
+  (known, accepted: a redirect to another hostname on the SAME IP may reuse the pooled TLS
+  connection verified for the first name — same public IP, so not an SSRF path);
 - body is streamed and capped at 2 MB (after decompression) so a huge/zip-bomb page can't
   exhaust memory.
 """
@@ -40,6 +42,8 @@ MIN_TEXT_CHARS = 200
 ALLOWED_SCHEMES = frozenset({"http", "https"})
 HTML_CONTENT_TYPES = frozenset({"text/html", "application/xhtml+xml"})
 REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
+NAT64_NETWORK = ipaddress.IPv6Network("64:ff9b::/96")
+IPV4_COMPATIBLE_NETWORK = ipaddress.IPv6Network("::/96")
 USER_AGENT = "Mozilla/5.0 (compatible; JobCopilot/0.1)"
 
 PASTE_HINT = "Hãy dán nội dung JD"
@@ -60,10 +64,24 @@ async def resolve_host(host: str, port: int) -> list[IpAddress]:
     return [ipaddress.ip_address(str(info[4][0]).split("%", 1)[0]) for info in infos]
 
 
+def _embedded_ipv4(ip: ipaddress.IPv6Address) -> ipaddress.IPv4Address | None:
+    if ip.ipv4_mapped is not None:
+        return ip.ipv4_mapped
+    # NAT64 (64:ff9b::a00:1 → 10.0.0.1 via the gateway) and deprecated IPv4-compatible
+    # (::7f00:1) — Python reports both ranges as global, so unwrap them ourselves.
+    if ip in NAT64_NETWORK or ip in IPV4_COMPATIBLE_NETWORK:
+        return ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+    return None
+
+
 def _is_public(ip: IpAddress) -> bool:
-    # "::ffff:127.0.0.1" is loopback in disguise; judge the IPv4 address it wraps.
-    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
-        ip = ip.ipv4_mapped
+    if isinstance(ip, ipaddress.IPv6Address):
+        if ip.is_site_local:  # fec0::/10, deprecated but still "global" to Python
+            return False
+        # "::ffff:127.0.0.1" is loopback in disguise; judge the IPv4 address it wraps.
+        embedded = _embedded_ipv4(ip)
+        if embedded is not None:
+            ip = embedded
     # is_global is False for private, loopback, link-local (incl. 169.254.169.254), reserved,
     # unspecified and 100.64/10 — an allow-list of "public", safer than listing bad ranges.
     return ip.is_global and not ip.is_multicast
@@ -186,7 +204,10 @@ async def fetch_url_text(
         # Ignore HTTP(S)_PROXY env vars: a proxy would resolve the hostname itself and undo
         # the IP pinning above.
         trust_env=False,
-        headers={"User-Agent": USER_AGENT},
+        # identity: the 2 MB cap is checked per decoded chunk, and one gzip chunk can inflate
+        # to tens of MB before the check runs. A server that ignores this is still bounded
+        # per chunk, just not to exactly 2 MB.
+        headers={"User-Agent": USER_AGENT, "Accept-Encoding": "identity"},
     ) as client:
         try:
             async with asyncio.timeout(TOTAL_TIMEOUT_SECONDS):
