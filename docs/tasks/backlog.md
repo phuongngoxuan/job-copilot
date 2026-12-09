@@ -153,13 +153,14 @@
   - [x] Test trích text từ HTML mẫu
 
 ### T-013 · Service & API nhập JD
-- **Status:** todo · **Owner:** agent · **Deps:** T-011, T-012 · **Size:** M
+- **Status:** review (PR #13) · **Owner:** agent · **Deps:** T-011, T-012 · **Size:** M
 - **Files:** `services/job_service.py`, `api/jobs.py`, `schemas/job.py`, tests
 - **Làm:** `POST /api/jobs {text?|url?}`: chuẩn hoá text → sha256 → trùng thì trả 409 kèm id cũ → extract → normalize skills → lưu. `GET /api/jobs` (lọc: q, min_score, level, work_mode, skill, status, source; phân trang; sắp xếp), `GET /api/jobs/{id}`, `PATCH /api/jobs/{id}` (status), `DELETE`. Lỗi AI → vẫn lưu JD với `ingest_status=failed`, trả 202 kèm thông báo.
 - **Acceptance:**
-  - [ ] Test mỗi endpoint (thành công + lỗi); trùng JD → 409
-  - [ ] Claude lỗi/hết budget → JD vẫn được lưu `failed`, có endpoint `POST /api/jobs/{id}/reanalyze`
-  - [ ] Text > 30.000 ký tự → 413
+  - [x] Test mỗi endpoint (thành công + lỗi); trùng JD → 409
+  - [x] Claude lỗi/hết budget → JD vẫn được lưu `failed`, có endpoint `POST /api/jobs/{id}/reanalyze`
+  - [x] Text > 30.000 ký tự → 413
+- **Ghi chú:** chưa chấm điểm (`final_score` null) vì `scoring.py` human-owned (T-021). Sort hỗ trợ `created_at`, `final_score`, `salary_max` (tiền tố `-` = giảm dần).
 
 ### T-014 · Chống prompt injection
 - **Status:** review · **Owner:** agent · **Deps:** T-011 · **Size:** S
