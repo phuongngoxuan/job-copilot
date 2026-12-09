@@ -9,44 +9,22 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ai.client import AIClient, LLMResponse, Usage
+from app.ai.client import AIClient, LLMResponse
 from app.ai.extract import PROMPT_VERSION, TASK, TOOL_NAME, ExtractionError, extract_job
 from app.ai.schemas import JobExtraction
 from app.core.config import Settings
 from app.db.models import AiCall
-from tests.conftest import FakeLLM, make_text_response
+from tests.conftest import FakeLLM, make_text_response, make_tool_response, sample_extraction_input
 
 PROMPTS_DIR = Path(__file__).resolve().parents[2] / "app" / "ai" / "prompts"
 
 
 def _valid_input(**overrides: Any) -> dict[str, Any]:
-    data: dict[str, Any] = {
-        "title": "Senior Python Backend Engineer",
-        "company": None,
-        "location": "Hà Nội",
-        "work_mode": "hybrid",
-        "level": "senior",
-        "salary_min_million_vnd": None,
-        "salary_max_million_vnd": None,
-        "salary_raw": "$2,000 - $3,500 per month (gross)",
-        "years_exp_min": 4,
-        "skills_required": ["python", "fastapi", "postgresql"],
-        "skills_nice": ["aws"],
-        "company_type": "product",
-        "red_flags": [],
-        "green_flags": ["hybrid 2 ngày/tuần"],
-        "summary_vi": "Công ty SaaS Singapore tuyển backend Python senior.",
-    }
-    data.update(overrides)
-    return data
+    return sample_extraction_input(**overrides)
 
 
 def _tool_response(tool_input: dict[str, Any], tool_id: str = "toolu_1") -> LLMResponse:
-    return LLMResponse(
-        content=[{"type": "tool_use", "id": tool_id, "name": TOOL_NAME, "input": tool_input}],
-        stop_reason="tool_use",
-        usage=Usage(input_tokens=900, output_tokens=200),
-    )
+    return make_tool_response(TOOL_NAME, tool_input, tool_id=tool_id)
 
 
 def _client(fake_llm: FakeLLM, db_session: AsyncSession) -> AIClient:
