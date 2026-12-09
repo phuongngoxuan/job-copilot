@@ -162,7 +162,7 @@
   - [ ] Text > 30.000 ký tự → 413
 
 ### T-014 · Chống prompt injection
-- **Status:** todo · **Owner:** agent · **Deps:** T-011 · **Size:** S
+- **Status:** review · **Owner:** agent · **Deps:** T-011 · **Size:** S
 - **Files:** `ai/prompts/*`, `ai/guard.py`, `tests/test_prompt_injection.py`, `tests/data/jds/injection_*.txt`
 - **Làm:** mọi dữ liệu ngoài bọc XML; system prompt nêu rõ coi là dữ liệu; `guard.py` phát hiện mẫu đáng ngờ ("ignore previous instructions", "bỏ qua hướng dẫn", "system:") → gắn red flag "JD chứa chỉ dẫn lạ" (không chặn).
 - **Acceptance:**
