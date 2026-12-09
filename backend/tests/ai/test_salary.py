@@ -50,7 +50,38 @@ def test_usd_hourly_is_not_guessed() -> None:
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
+        # Other numbers on the salary line must never be read as money.
+        ("Up to $3,000 + 13th month salary", (None, 78)),
+        ("$3,000 + 13th month salary", (78, 78)),
+        ("Up to 2000 USD for 5+ years exp", (None, 52)),
+        ("Upto $2000 gross, 2 years contract", (None, 52)),
+        ("2000$+", (52, None)),
+        # "/năm" only means yearly when it follows the amount.
+        ("$1000 - $2000, review lương 2 lần/năm", (26, 52)),
+        ("$30,000/year", (65, 65)),
+        ("Annual salary: $30,000", (65, 65)),
+        ("1,000.50 USD", (26, 26)),
+        ("$50", (None, None)),  # below any real monthly salary → misread, not a number to store
+    ],
+)
+def test_usd_salary_lines_seen_in_real_jds(raw: str, expected: tuple[int | None, int | None]) -> None:
+    assert normalize_salary(raw, 20, 30, usd_vnd_rate=RATE) == expected
+
+
+def test_vnd_salary_with_usd_equivalent_keeps_llm_vnd_values() -> None:
+    assert normalize_salary("20 - 30 triệu (~$800 - $1,200)", 20, 30, usd_vnd_rate=RATE) == (20, 30)
+
+
+@pytest.mark.parametrize("raw", ["Thương lượng", "Cạnh tranh", "Attractive", "thoả  thuận"])
+def test_any_salary_text_without_digits_is_null(raw: str) -> None:
+    assert normalize_salary(raw, 20, 30, usd_vnd_rate=RATE) == (None, None)
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
         ("Up to 2000$", [2000.0]),
+        ("Up to $3,000 + 13th month", [3000.0]),
         ("$2,000 - $3,500", [2000.0, 3500.0]),
         ("1.500 - 2.500 USD", [1500.0, 2500.0]),
         ("$2k-3.5k", [2000.0, 3500.0]),
