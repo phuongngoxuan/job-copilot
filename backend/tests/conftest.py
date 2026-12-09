@@ -8,13 +8,18 @@ freely and the next test (sharing the same tables) will never see it.
 
 import asyncio
 import sys
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Iterator, Sequence
+from pathlib import Path
+from typing import Any
 
 import pytest
 import pytest_asyncio
+from alembic import command
+from alembic.config import Config as AlembicConfig
 from sqlalchemy import create_engine, text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession, create_async_engine
 
+from app.ai.client import LLMResponse, Usage
 from app.core.config import get_settings
 
 if sys.platform == "win32":
@@ -68,15 +73,33 @@ def _scratch_table_lifecycle() -> Iterator[None]:
         engine.dispose()
 
 
+@pytest.fixture(scope="session")
+def _migrated_test_db() -> str:
+    """Brings the test DB to `alembic upgrade head` once per test run, returns its URL.
+
+    Without this, every task that adds a migration needs someone to remember to migrate
+    jobcopilot_test by hand before tests pass locally. Upgrading is idempotent, so it is
+    harmless in CI where the workflow already migrated. No alembic.ini is loaded on purpose:
+    its logging section would run `fileConfig`, which disables the app's existing loggers
+    and would break log-capturing tests.
+    """
+    database_url = _resolve_test_database_url()
+    config = AlembicConfig()
+    config.set_main_option("script_location", str(Path(__file__).resolve().parent.parent / "alembic"))
+    config.attributes["database_url"] = database_url
+    command.upgrade(config, "head")
+    return database_url
+
+
 @pytest_asyncio.fixture
-async def _test_engine() -> AsyncIterator[AsyncEngine]:
+async def _test_engine(_migrated_test_db: str) -> AsyncIterator[AsyncEngine]:
     # Function-scoped (one engine per test, not shared across the session): an AsyncEngine's
     # connections are tied to the event loop that created them, and pytest-asyncio gives each
     # test its own loop by default — sharing one engine across tests would reuse connections
     # bound to an already-closed loop. No longer touches SCRATCH_TABLE: that table's lifecycle
     # is now owned by the module-scoped `_scratch_table_lifecycle` fixture above, precisely so
     # it doesn't get wiped and recreated around every single test.
-    engine = create_async_engine(_resolve_test_database_url())
+    engine = create_async_engine(_migrated_test_db)
     try:
         yield engine
     finally:
@@ -96,3 +119,48 @@ async def db_session(_test_engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
             # Never commit: this is the whole mechanism that keeps tests from seeing each
             # other's writes, regardless of whether the test itself committed/flushed.
             await transaction.rollback()
+
+
+# --------------------------------------------------------------------------------------
+# fake_llm — the ONLY way tests talk to "Claude" (CLAUDE.md: tests never call the real API)
+# --------------------------------------------------------------------------------------
+
+
+def make_text_response(text_out: str, *, input_tokens: int = 100, output_tokens: int = 20) -> LLMResponse:
+    return LLMResponse(
+        content=[{"type": "text", "text": text_out}],
+        stop_reason="end_turn",
+        usage=Usage(input_tokens=input_tokens, output_tokens=output_tokens),
+    )
+
+
+class FakeLLM:
+    """Stand-in for the real transport: replies are scripted per `task`, in order.
+
+    A scripted item may be an Exception instance — it is raised instead of returned, which is
+    how tests simulate timeouts/overload without any network. Every request is recorded in
+    `calls` so a test can assert on what was (or was NOT) sent.
+    """
+
+    def __init__(self) -> None:
+        self.scripts: dict[str, list[LLMResponse | Exception]] = {}
+        self.calls: list[tuple[str, dict[str, Any]]] = []
+
+    def script(self, task: str, items: Sequence[LLMResponse | Exception]) -> None:
+        self.scripts[task] = list(items)
+
+    async def create(self, *, task: str, params: dict[str, Any]) -> LLMResponse:
+        self.calls.append((task, params))
+        queue = self.scripts.get(task)
+        if not queue:
+            # Fail loudly: an unscripted call means the test doesn't know what code it exercises.
+            raise AssertionError(f"fake_llm: no scripted response left for task {task!r}")
+        item = queue.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+
+@pytest.fixture
+def fake_llm() -> FakeLLM:
+    return FakeLLM()

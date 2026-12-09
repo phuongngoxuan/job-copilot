@@ -24,6 +24,9 @@ select = ["E", "F", "I", "B", "UP", "SIM", "N", "T20", "BLE", "PGH", "PT", "RET"
 [tool.ruff.lint.isort]
 # Explicit so import sorting is identical whether ruff runs from backend/ or the repo root (pre-commit).
 known-first-party = ["app"]
+# backend/alembic/ (our migrations dir) shares its name with the library, so without this ruff
+# guesses differently depending on cwd and pre-commit/CI fight over import order.
+known-third-party = ["alembic"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 # Enforces CLAUDE.md: every Claude API call goes through app/ai/client.py, nowhere else.
