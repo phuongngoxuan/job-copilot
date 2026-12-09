@@ -16,10 +16,9 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from functools import lru_cache
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 import anthropic
-import httpx2
 from anthropic.types import Message
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,7 +27,15 @@ from app.core.config import ModelPrice, Settings, get_settings
 from app.db.models import AiCall
 from app.db.session import get_sessionmaker
 
+if TYPE_CHECKING:
+    # Type-only: httpx2 is the anthropic SDK's own HTTP library (a transitive dependency), so
+    # the app must not depend on it at runtime — only tests inject a mock client through it.
+    import httpx2
+
 logger = logging.getLogger(__name__)
+
+# 408 (request timeout) and 409 (conflict) are retried by the SDK's own default policy too.
+_RETRYABLE_STATUS = {408, 409, 429}
 
 # Vietnam has no DST, so a fixed offset is exact and avoids needing the tzdata package on Windows.
 VN_TZ = timezone(timedelta(hours=7), name="Asia/Ho_Chi_Minh")
@@ -80,7 +87,7 @@ class AnthropicTransport:
     """Real transport: one SDK request, with SDK errors translated into transient/permanent."""
 
     def __init__(
-        self, *, api_key: str, timeout: float, http_client: httpx2.AsyncClient | None = None
+        self, *, api_key: str, timeout: float, http_client: "httpx2.AsyncClient | None" = None
     ) -> None:
         # max_retries=0: AIClient owns retrying. Leaving the SDK's own retries on would multiply
         # attempts (and latency) and hide them from our log.
@@ -97,22 +104,36 @@ class AnthropicTransport:
             raise TransientLLMError(f"connection error: {exc}") from exc
         except anthropic.APIStatusError as exc:
             detail = f"HTTP {exc.status_code}: {exc.message}"
-            if exc.status_code == 429 or exc.status_code >= 500:
+            if exc.status_code in _RETRYABLE_STATUS or exc.status_code >= 500:
                 raise TransientLLMError(detail) from exc
             raise LLMError(detail) from exc
+        except (anthropic.AnthropicError, ValueError) as exc:
+            # Anything else from the SDK, or a 200 whose body isn't JSON (ValueError covers
+            # JSONDecodeError), must still surface as LLMError: callers can't catch SDK types,
+            # and AIClient only logs failures that are LLMError.
+            raise LLMError(f"invalid response: {type(exc).__name__}: {exc}") from exc
         if not isinstance(message, Message):  # we never pass stream=True
             raise LLMError(f"unexpected response type {type(message).__name__}")
-        usage = message.usage
-        return LLMResponse(
-            content=[block.model_dump() for block in message.content],
-            stop_reason=message.stop_reason,
-            usage=Usage(
-                input_tokens=usage.input_tokens,
-                output_tokens=usage.output_tokens,
-                cache_read_tokens=usage.cache_read_input_tokens or 0,
-                cache_write_tokens=usage.cache_creation_input_tokens or 0,
-            ),
-        )
+        try:
+            return _to_llm_response(message)
+        except (TypeError, AttributeError, ValueError) as exc:
+            # The SDK builds models without validation, so a 200 with the wrong JSON shape only
+            # blows up here, when fields turn out to be None.
+            raise LLMError(f"invalid response shape: {exc}") from exc
+
+
+def _to_llm_response(message: Message) -> LLMResponse:
+    usage = message.usage
+    return LLMResponse(
+        content=[block.model_dump() for block in message.content],
+        stop_reason=message.stop_reason,
+        usage=Usage(
+            input_tokens=usage.input_tokens,
+            output_tokens=usage.output_tokens,
+            cache_read_tokens=usage.cache_read_input_tokens or 0,
+            cache_write_tokens=usage.cache_creation_input_tokens or 0,
+        ),
+    )
 
 
 def compute_cost(usage: Usage, price: ModelPrice) -> Decimal:
@@ -166,6 +187,7 @@ class AIClient:
         await self._check_budget()
 
         params = self._build_params(model, system, messages, max_tokens, tools, tool_choice, cache_system)
+        # End-to-end latency, backoff sleeps included: it is what the user waits for (U11).
         started = time.monotonic()
         try:
             response = await self._send_with_retries(task, params)

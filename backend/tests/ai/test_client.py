@@ -3,7 +3,7 @@
 All tests use `fake_llm` or an in-memory HTTP mock: nothing here ever reaches the real API.
 """
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -23,8 +23,9 @@ from app.ai.client import (
     LLMResponse,
     TransientLLMError,
     Usage,
+    get_ai_client,
 )
-from app.core.config import ModelPrice, Settings
+from app.core.config import ModelPrice, Settings, get_settings
 from app.db.models import AiCall
 from tests.conftest import FakeLLM, make_text_response
 
@@ -221,6 +222,7 @@ async def test_budget_exceeded_raises_without_calling_api(
         await _call(client)
 
     assert fake_llm.calls == []
+    assert len(await _rows(db_session)) == 1  # only the seeded row: a refused call is not logged
 
 
 async def test_budget_counts_early_morning_spend_in_vietnam_time(
@@ -334,7 +336,7 @@ async def test_transport_maps_successful_message_to_llm_response() -> None:
     assert (result.usage.cache_read_tokens, result.usage.cache_write_tokens) == (3, 2)
 
 
-@pytest.mark.parametrize("status", [429, 500, 529])
+@pytest.mark.parametrize("status", [408, 429, 500, 529])
 async def test_transport_maps_rate_limit_and_server_errors_to_transient(status: int) -> None:
     body = {"type": "error", "error": {"type": "overloaded_error", "message": "busy"}}
     transport = _transport(lambda request: httpx2.Response(status, json=body))
@@ -359,3 +361,50 @@ async def test_transport_maps_bad_request_to_permanent_error() -> None:
         await transport.create(task="t", params=_PARAMS)
 
     assert not isinstance(exc_info.value, TransientLLMError)
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx2.Response(200, content=b"{not json", headers={"content-type": "application/json"}),
+        httpx2.Response(200, json={"unexpected": "shape"}),
+    ],
+    ids=["malformed-json", "wrong-shape"],
+)
+async def test_transport_maps_malformed_success_body_to_llm_error(response: httpx2.Response) -> None:
+    # Whatever the SDK raises for a broken 200 must come out as LLMError, so AIClient still
+    # logs the failed call and services never have to know SDK exception types.
+    with pytest.raises(LLMError):
+        await _transport(lambda request: response).create(task="t", params=_PARAMS)
+
+
+# --- Process-wide factory ----------------------------------------------------------------------
+
+
+@pytest.fixture
+def _fresh_ai_client_cache() -> Iterator[None]:
+    get_settings.cache_clear()
+    get_ai_client.cache_clear()
+    yield
+    get_settings.cache_clear()
+    get_ai_client.cache_clear()
+
+
+@pytest.mark.usefixtures("_fresh_ai_client_cache")
+def test_get_ai_client_without_api_key_fails_fast(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+
+    with pytest.raises(LLMError, match="ANTHROPIC_API_KEY"):
+        get_ai_client()
+
+
+@pytest.mark.usefixtures("_fresh_ai_client_cache")
+def test_get_ai_client_passes_configured_timeout_to_sdk(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+
+    client = get_ai_client()
+
+    assert client.settings.ai_timeout_seconds == 60
+    transport = client._transport
+    assert isinstance(transport, AnthropicTransport)
+    assert transport._sdk.timeout == 60
