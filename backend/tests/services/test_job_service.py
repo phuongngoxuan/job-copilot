@@ -72,6 +72,10 @@ def test_normalize_text_unifies_unicode_forms() -> None:
     assert normalize_text(composed) == normalize_text(decomposed)
 
 
+def test_normalize_text_treats_non_breaking_space_as_space() -> None:
+    assert normalize_text("Python" + chr(0xA0) + chr(0xA0) + "3 năm") == "Python 3 năm"
+
+
 def test_content_hash_ignores_formatting_only_differences() -> None:
     assert content_hash(normalize_text("A  B\r\nC")) == content_hash(normalize_text("A B\nC "))
     assert len(content_hash("x")) == 64
@@ -146,6 +150,53 @@ async def test_ingest_ai_failure_still_saves_job_as_failed(
     assert result.job.raw_text == normalize_text(JD_TEXT)
     assert result.message is not None
     assert expected_in_message in result.message
+
+
+async def test_ingest_unexpected_error_still_saves_failed_not_pending(db_session: AsyncSession) -> None:
+    # e.g. settings.model_fast missing from MODEL_PRICES → ValueError inside AIClient.call.
+    def provider() -> AIClient:
+        raise ValueError("no price configured for model")
+
+    result = await ingest_job(db_session, JobCreate(text=JD_TEXT), provider)
+
+    assert result.job.ingest_status == "failed"
+    assert result.message is not None
+
+
+async def test_ingest_concurrent_duplicate_insert_reports_existing_id(
+    fake_llm: FakeLLM, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    existing = await _seed(db_session, JD_TEXT)
+    await db_session.commit()
+    real_find = job_service._find_id_by_hash
+    calls = {"n": 0}
+
+    async def miss_first_lookup(session: AsyncSession, digest: str) -> int | None:
+        # Simulates the race: the pre-check runs before the other request's insert lands.
+        calls["n"] += 1
+        return None if calls["n"] == 1 else await real_find(session, digest)
+
+    monkeypatch.setattr(job_service, "_find_id_by_hash", miss_first_lookup)
+
+    with pytest.raises(DuplicateJobError) as exc_info:
+        await ingest_job(db_session, JobCreate(text=JD_TEXT), _provider(fake_llm, db_session))
+
+    assert exc_info.value.existing_id == existing.id
+    assert fake_llm.calls == []
+
+
+async def test_ingest_url_too_long_page_is_fetch_error_with_paste_hint(
+    fake_llm: FakeLLM, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def long_page(url: str) -> str:
+        return "word " * MAX_TEXT_CHARS
+
+    monkeypatch.setattr(job_service, "fetch_url_text", long_page)
+
+    with pytest.raises(FetchError, match="Hãy dán nội dung JD"):
+        await ingest_job(
+            db_session, JobCreate(url="https://example.com/long"), _provider(fake_llm, db_session)
+        )
 
 
 async def test_ingest_invalid_extraction_saves_failed(fake_llm: FakeLLM, db_session: AsyncSession) -> None:

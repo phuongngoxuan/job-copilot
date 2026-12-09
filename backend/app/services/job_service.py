@@ -27,7 +27,7 @@ from app.ai.extract import PROMPT_VERSION, ExtractionError, extract_job
 from app.ai.salary import parse_usd_amounts
 from app.ai.schemas import JobExtraction
 from app.db.models import Job
-from app.ingest.url_fetch import fetch_url_text
+from app.ingest.url_fetch import PASTE_HINT, FetchError, fetch_url_text
 from app.schemas.job import JobCreate, JobDetail, JobFilters, JobIngestResult, JobPage, JobSummary, JobUpdate
 from app.services.skill_normalizer import normalize, normalize_one
 
@@ -36,8 +36,9 @@ logger = logging.getLogger(__name__)
 # Real JDs are 2–8k characters. The cap keeps one request's AI cost bounded and stays far below
 # Postgres' 1 MB tsvector limit on the generated search_tsv column (T-010 review note).
 MAX_TEXT_CHARS = 30_000
-# Refuse absurd payloads before running regexes over them; whitespace collapsing can at most
-# shrink text by this factor in practice, so anything larger cannot fit after normalization.
+# Deliberate payload limit, checked before running regexes over the text. It can reject a JD
+# that is mostly padding whitespace (would fit after normalization) — acceptable: such input is
+# rare, and the user can trim it, while megabyte payloads would otherwise be processed in full.
 _MAX_RAW_CHARS = MAX_TEXT_CHARS * 4
 
 # Called lazily (inside the try in `_analyze`) because building the real client raises LLMError
@@ -47,7 +48,9 @@ AIClientProvider = Callable[[], AIClient]
 MSG_BUDGET = "Đã lưu JD nhưng hôm nay đã hết ngân sách AI. Bấm 'Phân tích lại' vào ngày mai."
 MSG_AI_FAILED = "Đã lưu JD nhưng phân tích AI thất bại. Bấm 'Phân tích lại' để thử lại sau."
 
-_INLINE_SPACE_RE = re.compile(r"[ \t\f\v ]+")
+# Any whitespace except newline: text copied from web pages/Word is full of non-breaking and
+# other Unicode spaces that should hash the same as a plain space.
+_INLINE_SPACE_RE = re.compile(r"[^\S\n]+")
 _BLANK_LINES_RE = re.compile(r"\n{3,}")
 
 _SORT_COLUMNS = {"created_at": Job.created_at, "final_score": Job.final_score, "salary_max": Job.salary_max}
@@ -65,7 +68,9 @@ class DuplicateJobError(JobServiceError):
 
 class JobTooLargeError(JobServiceError):
     def __init__(self) -> None:
-        super().__init__(f"JD quá dài (tối đa {MAX_TEXT_CHARS:,} ký tự).")
+        # Vietnamese thousands separator is ".", so "30.000" rather than "30,000".
+        limit = f"{MAX_TEXT_CHARS:,}".replace(",", ".")
+        super().__init__(f"JD quá dài (tối đa {limit} ký tự).")
 
 
 class JobNotFoundError(JobServiceError):
@@ -98,23 +103,29 @@ async def ingest_job(session: AsyncSession, data: JobCreate, get_client: AIClien
         source, source_url = "url", data.url.strip()
         # Always through url_fetch: it is the module that blocks internal IPs (SSRF).
         raw = await fetch_url_text(source_url)
+        try:
+            text = _prepare_text(raw)
+        except JobTooLargeError:
+            # A long page (navigation, related jobs…) is a fetch problem from the user's view:
+            # same 422 + "paste the JD" hint as every other URL failure.
+            raise FetchError(f"Trang quá dài để đọc tự động. {PASTE_HINT}.") from None
     else:
         source, source_url = "manual", None
-        raw = data.text or ""
+        text = _prepare_text(data.text or "")
 
-    text = _prepare_text(raw)
     digest = content_hash(text)
     existing_id = await _find_id_by_hash(session, digest)
     if existing_id is not None:
         raise DuplicateJobError(existing_id)
 
     job = Job(source=source, source_url=source_url, raw_text=text, content_hash=digest)
-    session.add(job)
     try:
-        await session.flush()
+        # SAVEPOINT around the INSERT: if it hits the unique constraint only the savepoint is
+        # rolled back, and the session stays usable for the lookup below.
+        async with session.begin_nested():
+            session.add(job)
     except IntegrityError:
         # Lost a race with a concurrent insert of the same JD: report it like any duplicate.
-        await session.rollback()
         existing_id = await _find_id_by_hash(session, digest)
         if existing_id is None:
             raise
@@ -132,6 +143,9 @@ async def reanalyze_job(session: AsyncSession, job_id: int, get_client: AIClient
     On failure the previous analysis is kept — only `ingest_status` says the last run failed.
     """
     job = await _get_or_raise(session, job_id)
+    # End the read transaction before the AI call (up to minutes with retries): otherwise each
+    # concurrent reanalyze holds an idle-in-transaction connection from the pool the whole time.
+    await session.commit()
     message = await _analyze(job, get_client)
     await session.commit()
     return JobIngestResult(job=JobDetail.model_validate(job), message=message)
@@ -212,6 +226,12 @@ async def _analyze(job: Job, get_client: AIClientProvider) -> str | None:
         return MSG_BUDGET
     except (LLMError, ExtractionError) as exc:
         logger.warning("job %s: AI extraction failed, saved as failed: %s", job.id, exc)
+        job.ingest_status = "failed"
+        return MSG_AI_FAILED
+    except Exception:
+        # Anything unexpected (e.g. a model missing from MODEL_PRICES → ValueError) must still
+        # end as "failed", not leave the committed row stuck at "pending" behind a 500.
+        logger.exception("job %s: unexpected error during AI extraction, saved as failed", job.id)
         job.ingest_status = "failed"
         return MSG_AI_FAILED
     _apply_extraction(job, extraction)
