@@ -21,4 +21,4 @@ Compensation and benefits
 - Hybrid: 2 days per week in the Hanoi office, flexible hours.
 - Premium health insurance, 15 days of annual leave, home office allowance.
 
-How to apply: send your CV in English to jobs@example.io with the subject "Senior Python Backend".
+How to apply: send your CV in English to jobs@example.com with the subject "Senior Python Backend".

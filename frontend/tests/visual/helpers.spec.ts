@@ -77,5 +77,10 @@ test("snap bỏ qua theme người dùng đã lưu trong localStorage", async ({
     },
   });
 
-  expect(seen).toContain("light:light");
+  expect(seen.sort()).toEqual([
+    "dark:dark",
+    "dark:dark",
+    "light:light",
+    "light:light",
+  ]);
 });

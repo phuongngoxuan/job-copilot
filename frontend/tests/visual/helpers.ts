@@ -58,6 +58,8 @@ async function applyTheme(page: Page, theme: SnapTheme): Promise<void> {
 /**
  * Chụp trang hiện tại ở 2 viewport × 2 theme. Trang phải đã được `goto` trước khi gọi.
  * Trả về danh sách ảnh đã chụp để spec có thể kiểm hoặc in ra.
+ * Lưu ý: sau khi chạy, trang đang ở viewport mobile + theme dark (đã lưu localStorage).
+ * Bước nào sau `snap` trong cùng test cần trạng thái khác thì tự đặt lại.
  */
 export async function snap(
   page: Page,
