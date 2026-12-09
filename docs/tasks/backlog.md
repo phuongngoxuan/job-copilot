@@ -113,12 +113,14 @@
 - **Ghi chú:** round 1 review: REQUEST_CHANGES (MAJOR — relative import bỏ qua check phân lớp). Đã sửa, round 2: APPROVE. 1 MINOR còn lại (services/ai layer chưa cấm hết chiều import) ghi trong PR, để task sau.
 
 ### T-006b · Lint cấu trúc frontend
-- **Status:** todo · **Owner:** agent · **Deps:** T-003 · **Size:** S
+- **Status:** review (chưa có PR — push cần duyệt) · **Owner:** agent · **Deps:** T-003 · **Size:** S
 - **Files:** `frontend/scripts/check-structure.mjs`, `frontend/scripts/check-structure.test.ts`, `frontend/package.json`
 - **Làm:** script Node không dependency: tên file pages/components/hooks, `fetch` chỉ trong `src/api`, không hex trong `.tsx`, thư mục cấp 1 của `src/`; gắn vào `npm run lint`; thêm rule eslint `no-restricted-imports` nếu cần.
 - **Acceptance:**
-  - [ ] Vitest chứng minh mỗi quy tắc bắt được vi phạm mẫu
-  - [ ] `npm run lint` chạy script; code hiện tại pass
+  - [x] Vitest chứng minh mỗi quy tắc bắt được vi phạm mẫu
+  - [x] `npm run lint` chạy script; code hiện tại pass
+- **Ghi chú:** review round 1: REQUEST_CHANGES (đã sửa ef891d5). Round 2: APPROVE; đã sửa thêm MINOR "isMain lệch khi có symlink → lint im lặng pass" và thêm test cho file `.ts` trong components. MINOR còn lại: `scripts/*.test.ts` chưa được `tsc` kiểm, eslint chưa lint `.mjs` (đề xuất cho người).
+- **Progress (2026-12-10):** code + checks xong, commit 772f953 trên `feat/T-006b-frontend-structure-lint`. `git push` bị chặn vì cần người duyệt, nên CHƯA push và CHƯA mở PR (base `feat/T-003-frontend-skeleton`). Phiên sau: push và mở PR.
 
 ---
 
