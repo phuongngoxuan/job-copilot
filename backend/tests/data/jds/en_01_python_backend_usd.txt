@@ -1,0 +1,24 @@
+Senior Python Backend Engineer (Remote-friendly, Hanoi office)
+
+About us
+We are a Singapore-based SaaS company building workflow automation for logistics. Our engineering hub in Hanoi has 40 engineers and is growing.
+
+What you will do
+- Design and build services in Python (FastAPI, SQLAlchemy 2.0, Celery).
+- Own data models in PostgreSQL and keep migrations safe with Alembic.
+- Integrate with partner APIs and make them resilient (retries, idempotency, circuit breakers).
+- Mentor mid-level engineers and take part in architecture reviews.
+
+What we are looking for
+- 4+ years of professional backend experience, 2+ years with Python.
+- Strong understanding of async I/O, testing (pytest), and type checking (mypy).
+- Experience with AWS (ECS or Lambda, RDS, SQS).
+- Good written and spoken English; you will work daily with teams in Singapore and Europe.
+
+Compensation and benefits
+- Salary: $2,000 - $3,500 per month (gross), paid in USD.
+- Annual performance bonus up to 2 months of salary.
+- Hybrid: 2 days per week in the Hanoi office, flexible hours.
+- Premium health insurance, 15 days of annual leave, home office allowance.
+
+How to apply: send your CV in English to jobs@example.io with the subject "Senior Python Backend".
