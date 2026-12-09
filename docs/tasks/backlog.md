@@ -128,12 +128,12 @@
 ## SPRINT 1 — Nhập & phân tích JD (14/12 – 27/12/2026)
 
 ### T-010 · Model `jobs` + skill normalizer
-- **Status:** todo · **Owner:** agent · **Deps:** T-002 · **Size:** S
+- **Status:** review (PR #9) · **Owner:** agent · **Deps:** T-002 · **Size:** S
 - **Files:** `db/models.py`, migration, `services/skill_normalizer.py`, tests
 - **Làm:** bảng `jobs` theo design mục 6.1 (+ `status` saved/ignored/new, `ingest_status` pending/done/failed). Normalizer ~80 alias (design 6.2), hàm `normalize(list[str]) -> list[str]` (lowercase, bỏ trùng, giữ thứ tự).
 - **Acceptance:**
-  - [ ] Index GIN cho `skills_required`, `search_tsv`; trigger hoặc cột generated cập nhật `search_tsv`
-  - [ ] ≥ 15 test cho normalizer (ReactJS/React.js/react → react, Node/NodeJS → nodejs, k8s…)
+  - [x] Index GIN cho `skills_required`, `search_tsv`; trigger hoặc cột generated cập nhật `search_tsv`
+  - [x] ≥ 15 test cho normalizer (ReactJS/React.js/react → react, Node/NodeJS → nodejs, k8s…)
 
 ### T-011 · Trích xuất JD bằng tool use (prompt v1)
 - **Status:** todo · **Owner:** agent · **Deps:** T-004, T-010 · **Size:** M
