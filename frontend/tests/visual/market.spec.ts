@@ -127,6 +127,18 @@ test("mobile 375px: không tràn ngang", async ({ page }) => {
     .toBe(375);
 });
 
+test("market phần dưới (xu hướng + loại công ty) 1280/375 × light/dark", async ({ page }) => {
+  await open(page);
+  // Trang cuộn trong <main> của shell nên ảnh fullPage không thấy phần dưới → cuộn tới rồi chụp.
+  await snap(page, "market-bottom", {
+    ready: async (p) => {
+      await waitForCharts(p);
+      await p.getByRole("region", { name: "Loại công ty" }).scrollIntoViewIfNeeded();
+      await p.getByRole("img", { name: /Xu hướng/ }).scrollIntoViewIfNeeded();
+    },
+  });
+});
+
 test("market 1280/375 × light/dark", async ({ page }) => {
   await open(page);
   await snap(page, "market", {
