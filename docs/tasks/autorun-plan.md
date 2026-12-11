@@ -81,7 +81,7 @@ Ký hiệu: ∥ = có thể chạy song song với task liền trước.
 | 16 | T-020 Profile API + UI | Tách: T-020a (API) → T-020b (UI) |
 | 17 | T-024 Tracker API | |
 | 18 | T-025 UI Tracker (Kanban) | Tách: T-025a (Kanban + kéo thả + hoàn tác) → T-025b (bảng + phễu mini) |
-| 19 | T-026 Thống kê + UI Thị trường | |
+| 19 | T-026 Thống kê + UI Thị trường | Tách: T-026a (API) → T-026b (UI) |
 | 20 | T-027 Lương thị trường | |
 | 21 | T-028 Hôm nay + KPI | `should_apply` chưa có (T-023 chờ T-021 human) → hiện "chưa đủ dữ liệu" |
 | 22 | T-030 Stories + STAR | |
@@ -170,3 +170,4 @@ PR: `gh pr create --base <branch trước> --title "T-xxx: <tiêu đề>"`, body
 | 17 | T-024 | feat/T-024-tracker-api | #19 | review | `/api/applications` CRUD (409 `existing_id` khi JD đã có; PATCH đổi status → 1 event qua `_set_status`, khoá dòng), `GET /api/applications/funnel` (`stages` theo bước xa nhất từng đạt, `current`, `total`); tự điền `applied_at` khi vào applied+ |
 | 18a | T-025a | feat/T-025a-tracker-kanban | #20 | review | `/tracker` Kanban (`components/tracker/*`, logic `lib/tracker.ts`); `useApplications`/`useMoveApplication` (optimistic, rollback theo thẻ, toast Hoàn tác gửi kèm `applied_at` cũ); kéo thả HTML5 (không cài được @dnd-kit) + Select đổi trạng thái; follow-up T-024b (undo backend), T-025c (nút Theo dõi) |
 | 18b | T-025b | feat/T-025b-tracker-table-funnel | #21 | review | Tab Kanban/Bảng (`useTrackerView`, localStorage `job-copilot-tracker-view`); `FunnelStrip` đọc `useApplicationFunnel` (key con của `["applications"]` → tự refetch sau đổi trạng thái); bảng < 768px thành danh sách thẻ; `StatusAge`/`NextStep`/`StatusSelect` dùng chung với thẻ Kanban |
+| 19a | T-026a | feat/T-026a-stats-api | #22 | review | `/api/stats/{skills,skills/trend,work-mode,company-type,learn-next,ai-cost}`; `weeks` = tuần lịch giờ VN (Thứ Hai), `role` = chữ trong tiêu đề; chỉ JD `ingest_status=done`; work-mode/company-type đủ mọi giá trị (kể cả 0); trend share `null` cho tuần không có JD |
