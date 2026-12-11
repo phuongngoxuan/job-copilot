@@ -31,8 +31,9 @@ function FlagList({ items, tone }: { items: string[]; tone: "red" | "green" }) {
   const color = tone === "red" ? "text-destructive" : "text-success";
   return (
     <ul className="flex flex-col gap-1.5 text-sm">
-      {items.map((item) => (
-        <li key={item} className="flex gap-2">
+      {items.map((item, i) => (
+        // LLM có thể trả 2 flag trùng chữ → key kèm vị trí.
+        <li key={`${i}-${item}`} className="flex gap-2">
           <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${color}`} aria-hidden="true" />
           <span>{item}</span>
         </li>

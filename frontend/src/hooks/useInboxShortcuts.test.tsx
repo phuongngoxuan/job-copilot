@@ -29,6 +29,33 @@ describe("useInboxShortcuts", () => {
     input.remove();
   });
 
+  it("still handles J/S on a focused button, but leaves Enter to the button", () => {
+    const h = handlers();
+    renderHook(() => useInboxShortcuts(h, true));
+    const button = document.createElement("button");
+    document.body.appendChild(button);
+    fireEvent.keyDown(button, { key: "j" });
+    fireEvent.keyDown(button, { key: "s" });
+    fireEvent.keyDown(button, { key: "Enter" });
+    expect(h.next).toHaveBeenCalledOnce();
+    expect(h.save).toHaveBeenCalledOnce();
+    expect(h.open).not.toHaveBeenCalled();
+    button.remove();
+  });
+
+  it("ignores keys inside an open listbox (Select typeahead)", () => {
+    const h = handlers();
+    renderHook(() => useInboxShortcuts(h, true));
+    const listbox = document.createElement("div");
+    listbox.setAttribute("role", "listbox");
+    const option = document.createElement("div");
+    listbox.appendChild(option);
+    document.body.appendChild(listbox);
+    fireEvent.keyDown(option, { key: "s" });
+    expect(h.save).not.toHaveBeenCalled();
+    listbox.remove();
+  });
+
   it("ignores modifier combos and does nothing when disabled", () => {
     const h = handlers();
     const { rerender } = renderHook(({ on }) => useInboxShortcuts(h, on), {

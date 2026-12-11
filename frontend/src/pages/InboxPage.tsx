@@ -71,17 +71,42 @@ export function InboxPage() {
     setActiveId(jobs[next]?.id ?? null);
   };
 
+  // S/X rồi tự sang dòng kế (kiểu Gmail): lọc "chỉ chưa xử lý" làm dòng vừa xử lý biến mất,
+  // nếu giữ activeId cũ thì J tiếp theo nhảy về dòng 1.
+  const triageActive = (status: JobStatus) => {
+    if (activeId === null) return;
+    const index = jobs.findIndex((j) => j.id === activeId);
+    const neighbour = jobs[index + 1] ?? jobs[index - 1];
+    changeStatus([activeId], status);
+    if (neighbour) setActiveId(neighbour.id);
+  };
+
   useInboxShortcuts(
     {
       next: () => moveActive(1),
       prev: () => moveActive(-1),
-      save: () => activeId !== null && changeStatus([activeId], "saved"),
-      ignore: () => activeId !== null && changeStatus([activeId], "ignored"),
+      save: () => triageActive("saved"),
+      ignore: () => triageActive("ignored"),
       open: () => activeId !== null && setPanelId(activeId),
     },
     // Panel đang mở thì phím thuộc về panel (Esc đóng, Tab trong panel) — tránh J/K chạy ngầm.
-    panelId === null && jobs.length > 0,
+    // Dựa vào panelJob chứ không phải panelId: JD có thể rời danh sách (lọc "chưa xử lý" rồi
+    // bấm Lưu) → panel tự đóng mà panelId vẫn còn, phím tắt sẽ tắt vĩnh viễn.
+    panelJob === null && jobs.length > 0,
   );
+
+  useEffect(() => {
+    // Dọn panelId "mồ côi" (xem trên), để JD đó không tự bật lại panel nếu sau này quay lại list.
+    if (panelId !== null && jobsQuery.isSuccess && panelJob === null) setPanelId(null);
+  }, [panelId, panelJob, jobsQuery.isSuccess]);
+
+  useEffect(() => {
+    // Trang vượt quá cuối (vừa xử lý hết JD trang cuối, hoặc link cũ ?page=9) → về trang cuối,
+    // thay vì báo "không có JD" và giấu luôn nút phân trang.
+    if (jobsQuery.isSuccess && jobs.length === 0 && total > 0 && filters.page > pageCount) {
+      setFilters({ page: pageCount });
+    }
+  }, [jobsQuery.isSuccess, jobs.length, total, filters.page, pageCount, setFilters]);
 
   useEffect(() => {
     // J/K đi quá mép màn hình thì cuộn theo, nếu không người dùng mất dấu dòng đang chọn.

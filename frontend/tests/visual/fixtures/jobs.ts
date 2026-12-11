@@ -90,11 +90,11 @@ export const SAMPLE_JOBS: JobSummary[] = [
   }),
 ];
 
-function filterJobs(url: URL): JobSummary[] {
+function filterJobs(jobs: JobSummary[], url: URL): JobSummary[] {
   const skill = url.searchParams.get("skill");
   const status = url.searchParams.get("status");
   const q = url.searchParams.get("q")?.toLowerCase();
-  return SAMPLE_JOBS.filter(
+  return jobs.filter(
     (j) =>
       (!skill || (j.skills_required ?? []).includes(skill)) &&
       (!status || j.status === status) &&
@@ -110,20 +110,24 @@ export async function mockJobsApi(
   // So pathname thay vì glob "**/api/jobs**": glob đó khớp cả module Vite /src/api/jobs.ts
   // → trả JSON thay cho JS và app không khởi động được.
   const isJobsApi = (url: URL) => url.pathname === "/api/jobs" || url.pathname.startsWith("/api/jobs/");
+  // Bản sao riêng cho mỗi lần mock: PATCH đổi trạng thái thật để lần GET sau thấy kết quả
+  // (vd. lọc "chưa xử lý" rồi Lưu → JD biến mất), mà không làm bẩn dữ liệu của test khác.
+  const jobs = SAMPLE_JOBS.map((j) => ({ ...j }));
   await page.route(isJobsApi, async (route: Route) => {
     const url = new URL(route.request().url());
     if (route.request().method() === "PATCH") {
       const id = Number(url.pathname.split("/").pop());
       const body = route.request().postDataJSON() as { status: JobSummary["status"] };
-      const found = SAMPLE_JOBS.find((j) => j.id === id);
-      await route.fulfill({ json: { ...found, ...body, raw_text: "", rule_score: null, ai_score: null } });
+      const found = jobs.find((j) => j.id === id);
+      if (found) found.status = body.status;
+      await route.fulfill({ json: { ...found, raw_text: "", rule_score: null, ai_score: null } });
       return;
     }
     if (mode === "error") {
       await route.fulfill({ status: 500, json: { detail: "boom" } });
       return;
     }
-    const items = mode === "empty" ? [] : filterJobs(url);
+    const items = mode === "empty" ? [] : filterJobs(jobs, url);
     await route.fulfill({ json: { items, total: items.length, page: 1, page_size: 20 } });
   });
 }

@@ -18,12 +18,16 @@ const KEY_MAP: Record<string, keyof InboxShortcutHandlers> = {
   Enter: "open",
 };
 
-function isTypingTarget(target: EventTarget | null): boolean {
+function shouldIgnore(target: EventTarget | null, key: string): boolean {
   if (!(target instanceof HTMLElement)) return false;
   // Đang gõ trong ô lọc thì "s"/"x" là chữ, không phải lệnh.
   if (target.isContentEditable) return true;
   if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return true;
-  // Enter trên nút/checkbox/link phải giữ hành vi gốc của phần tử đó.
+  // Trong dropdown/dialog đang mở, phím thuộc về nó (typeahead của Select, Enter chọn mục).
+  if (target.closest("[role=listbox],[role=dialog],[role=menu]")) return true;
+  // Chỉ Enter mới cần giữ hành vi gốc của nút/link/checkbox (bấm nút). J/K/S/X vẫn chạy,
+  // nếu không thì vừa tick checkbox hay bấm "Sau" là phím tắt "chết" cho tới khi click ra ngoài.
+  if (key !== "Enter") return false;
   return ["BUTTON", "A"].includes(target.tagName) || target.getAttribute("role") === "checkbox";
 }
 
@@ -36,7 +40,7 @@ export function useInboxShortcuts(handlers: InboxShortcutHandlers, enabled: bool
     if (!enabled) return undefined;
     function onKeyDown(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
-      if (isTypingTarget(event.target)) return;
+      if (shouldIgnore(event.target, event.key)) return;
       const action = KEY_MAP[event.key.length === 1 ? event.key.toLowerCase() : event.key];
       if (!action) return;
       event.preventDefault();

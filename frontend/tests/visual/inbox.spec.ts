@@ -63,6 +63,24 @@ test("J/K di chuyển dòng, Enter mở panel chi tiết, S lưu", async ({ page
   expect((await patch).postDataJSON()).toEqual({ status: "saved" });
 });
 
+test("lọc chưa xử lý: Lưu trong panel thì panel đóng và phím tắt vẫn chạy", async ({ page }) => {
+  await mockJobsApi(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/jobs?new=1");
+  await waitForRows(page);
+
+  await page.keyboard.press("j");
+  await page.keyboard.press("Enter");
+  const panel = page.getByRole("dialog");
+  await panel.getByRole("button", { name: "Lưu" }).click();
+  // JD đã lưu rời khỏi danh sách "chưa xử lý" → panel tự đóng.
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole("table").getByText("Backend Engineer (Python)")).toHaveCount(0);
+
+  await page.keyboard.press("j");
+  await expect(page.locator("tr[aria-current='true']")).toHaveCount(1);
+});
+
 test("inbox 1280/375 × light/dark", async ({ page }) => {
   await mockJobsApi(page);
   await page.goto("/jobs");

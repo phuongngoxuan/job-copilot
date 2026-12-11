@@ -48,8 +48,14 @@ export function useReanalyzeJobs() {
       // Tuần tự, không song song: mỗi lần là một lời gọi Claude — tránh dồn rate limit/chi phí.
       let failed = 0;
       for (const id of ids) {
-        const result = await reanalyzeJob(id);
-        if (result.message !== null) failed += 1;
+        try {
+          const result = await reanalyzeJob(id);
+          if (result.message !== null) failed += 1;
+        } catch (error) {
+          // Một JD lỗi (404/500) không được chặn các JD còn lại; tổng kết ở toast.
+          console.warn(`reanalyze job ${id} failed`, error);
+          failed += 1;
+        }
       }
       return { total: ids.length, failed };
     },
