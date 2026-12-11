@@ -80,7 +80,7 @@ Ký hiệu: ∥ = có thể chạy song song với task liền trước.
 | 15 | T-017 UI Chi tiết JD | |
 | 16 | T-020 Profile API + UI | Tách: T-020a (API) → T-020b (UI) |
 | 17 | T-024 Tracker API | |
-| 18 | T-025 UI Tracker (Kanban) | |
+| 18 | T-025 UI Tracker (Kanban) | Tách: T-025a (Kanban + kéo thả + hoàn tác) → T-025b (bảng + phễu mini) |
 | 19 | T-026 Thống kê + UI Thị trường | |
 | 20 | T-027 Lương thị trường | |
 | 21 | T-028 Hôm nay + KPI | `should_apply` chưa có (T-023 chờ T-021 human) → hiện "chưa đủ dữ liệu" |

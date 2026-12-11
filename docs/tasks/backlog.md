@@ -238,9 +238,19 @@
 - **Acceptance:** [x] Mỗi lần đổi status ghi 1 event · [x] Funnel đúng với dữ liệu test
 
 ### T-025 · UI Tracker (Kanban)
-- **Status:** todo · **Owner:** agent · **Deps:** T-024 · **Size:** M
+- **Status:** tách thành T-025a → T-025b (PR < 400 dòng) · **Owner:** agent · **Deps:** T-024 · **Size:** M
 - **Làm:** ui-spec 4.5: dnd-kit, optimistic update + hoàn tác, toggle bảng, phễu mini, cảnh báo > 14 ngày.
 - **Acceptance:** [ ] Playwright kéo thẻ đổi cột, reload vẫn đúng · [ ] `ui-reviewer` APPROVE
+
+### T-025a · UI Tracker — Kanban, kéo thả, hoàn tác
+- **Status:** doing · **Owner:** agent · **Deps:** T-024 · **Size:** S
+- **Làm:** `/tracker` Kanban 7 cột; kéo thả đổi trạng thái (optimistic + toast "Hoàn tác"); thẻ: công ty, vị trí, điểm, số ngày ở trạng thái (đỏ > 14 ngày), bước tiếp theo + ngày; đổi trạng thái không cần kéo (bàn phím/mobile).
+- **Acceptance:** [ ] Playwright kéo thẻ đổi cột, reload vẫn đúng · [ ] Hoàn tác đưa thẻ về cột cũ · [ ] `ui-reviewer` APPROVE
+
+### T-025b · UI Tracker — dạng bảng + phễu mini
+- **Status:** todo · **Owner:** agent · **Deps:** T-025a · **Size:** S
+- **Làm:** nút toggle Kanban/Bảng (nhớ lựa chọn); phễu mini Saved → Offer với tỉ lệ chuyển đổi từ `GET /api/applications/funnel`.
+- **Acceptance:** [ ] Toggle giữ được sau reload · [ ] Phễu hiển thị đúng số của API mock · [ ] `ui-reviewer` APPROVE
 
 ### T-026 · API thống kê + UI Thị trường
 - **Status:** todo · **Owner:** agent · **Deps:** T-013 · **Size:** M
