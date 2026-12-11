@@ -1,12 +1,13 @@
 import { AlertTriangle, Bookmark, CheckCircle2, ExternalLink, EyeOff, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { JobSalary } from "@/components/inbox/JobSalary";
 import { jobTitle, labelOf, LEVEL_LABELS, WORK_MODE_LABELS } from "@/components/inbox/labels";
 import { ScoreBadge } from "@/components/inbox/ScoreBadge";
 import { SkillTags } from "@/components/inbox/SkillTags";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { formatFullDate, formatSalary, scoreBand } from "@/lib/format";
+import { formatFullDate, scoreBand } from "@/lib/format";
 import type { JobStatus, JobSummary } from "@/types/job";
 
 interface Props {
@@ -70,7 +71,7 @@ export function JobPanel({ job, onClose, onSetStatus, onReanalyze, busy }: Props
                     .join(" · ")}
                 </p>
                 <p className="text-sm tabular-nums">
-                  {formatSalary(job.salary_min, job.salary_max, job.salary_raw, job.salary_currency)}
+                  <JobSalary job={job} />
                   <span className="text-muted-foreground"> · Thêm {formatFullDate(job.created_at)}</span>
                 </p>
               </div>

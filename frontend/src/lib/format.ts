@@ -2,6 +2,34 @@
 
 const VI_NUMBER = new Intl.NumberFormat("vi-VN");
 
+function isForeign(currency: string | null): boolean {
+  return currency !== null && currency !== "VND";
+}
+
+/** "25–35" hoặc "48" (triệu VND), null nếu không có số. */
+function vndAmount(min: number | null, max: number | null): string | null {
+  const single = max ?? min;
+  if (single === null) return null;
+  return min !== null && max !== null && min !== max
+    ? `${VI_NUMBER.format(min)}–${VI_NUMBER.format(max)}`
+    : VI_NUMBER.format(single);
+}
+
+/**
+ * Bản ngắn cho bảng: lương ngoại tệ chỉ hiện số đã quy đổi kèm "~" (để biết là ước tính),
+ * nguyên văn ngoại tệ xem ở panel. Lương VND giống `formatSalary`.
+ */
+export function formatSalaryShort(
+  min: number | null,
+  max: number | null,
+  raw: string | null,
+  currency: string | null,
+): string {
+  const vnd = vndAmount(min, max);
+  if (isForeign(currency) && vnd !== null) return `~${vnd} tr`;
+  return formatSalary(min, max, raw);
+}
+
 /** Lương đã lưu bằng triệu VND (backend quy đổi), nên ở đây chỉ việc in ra. */
 export function formatSalary(
   min: number | null,
@@ -12,12 +40,8 @@ export function formatSalary(
   // Lương ngoại tệ: giữ nguyên văn JD để người đọc đối chiếu, kèm số đã quy đổi
   // (ui-spec 3: "Up to 2.000 USD (~50 tr)").
   const rawText = raw?.trim();
-  const single = max ?? min;
-  if (currency && currency !== "VND" && rawText && single !== null) {
-    const vnd =
-      min !== null && max !== null && min !== max
-        ? `${VI_NUMBER.format(min)}–${VI_NUMBER.format(max)}`
-        : VI_NUMBER.format(single);
+  const vnd = vndAmount(min, max);
+  if (isForeign(currency) && rawText && vnd !== null) {
     return `${rawText} (~${vnd} tr)`;
   }
   if (min !== null && max !== null) {

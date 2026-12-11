@@ -4,8 +4,8 @@ import type { JobListProps } from "@/components/inbox/JobTable";
 import { jobTitle } from "@/components/inbox/labels";
 import { ScoreBadge } from "@/components/inbox/ScoreBadge";
 import { SkillTags } from "@/components/inbox/SkillTags";
+import { JobSalary } from "@/components/inbox/JobSalary";
 import { Checkbox } from "@/components/ui/checkbox";
-import { formatSalary } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 // Mobile (< 768px, ui-spec 4.2): bảng 9 cột không đọc nổi → thẻ gồm điểm, tiêu đề, công ty,
@@ -27,11 +27,14 @@ export function JobCardList({ jobs, activeId, selected, onToggle, onOpen }: JobL
             >
               <div className="flex flex-col items-center gap-2">
                 <ScoreBadge score={job.final_score} />
-                <Checkbox
-                  aria-label={`Chọn ${jobTitle(job)}`}
-                  checked={selected.has(job.id)}
-                  onCheckedChange={() => onToggle(job.id)}
-                />
+                {/* Ô 16px quá nhỏ để chạm trên điện thoại → label 40×40 bọc ngoài làm vùng bấm. */}
+                <label className="-m-1 flex h-10 w-10 cursor-pointer items-center justify-center">
+                  <Checkbox
+                    aria-label={`Chọn ${jobTitle(job)}`}
+                    checked={selected.has(job.id)}
+                    onCheckedChange={() => onToggle(job.id)}
+                  />
+                </label>
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <button
@@ -44,12 +47,7 @@ export function JobCardList({ jobs, activeId, selected, onToggle, onOpen }: JobL
                     {job.company ?? "—"}
                   </span>
                   <span className="flex items-center gap-2 text-sm tabular-nums">
-                    {formatSalary(
-                      job.salary_min,
-                      job.salary_max,
-                      job.salary_raw,
-                      job.salary_currency,
-                    )}
+                    <JobSalary job={job} />
                     {flags > 0 ? (
                       <span className="inline-flex items-center gap-1 text-destructive">
                         <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />

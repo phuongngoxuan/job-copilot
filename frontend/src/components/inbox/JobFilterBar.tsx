@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
+import { cn } from "@/lib/utils";
 import type { JobFilters, JobSort } from "@/types/job";
 
 // Radix Select không cho item có value "" → dùng "all" làm giá trị "không lọc".
@@ -27,8 +28,12 @@ const SORT_LABELS: Record<JobSort, string> = {
   salary_max: "Lương thấp nhất",
 };
 
+// Mobile cần vùng chạm ≥ 40px; desktop giữ 36px cho thanh lọc gọn.
+const CONTROL_H = "h-10 md:h-9";
+
 interface Props {
   filters: JobFilters;
+  hasFilters: boolean;
   onChange: (patch: Partial<JobFilters>) => void;
   onReset: () => void;
 }
@@ -48,7 +53,7 @@ function FilterSelect({
 }) {
   return (
     <Select value={value || ALL} onValueChange={(v) => onValueChange(v === ALL ? "" : v)}>
-      <SelectTrigger aria-label={label} className="h-9 w-full sm:w-36">
+      <SelectTrigger aria-label={label} className={cn(CONTROL_H, "w-full sm:w-36")}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -63,7 +68,7 @@ function FilterSelect({
   );
 }
 
-export function JobFilterBar({ filters, onChange, onReset }: Props) {
+export function JobFilterBar({ filters, hasFilters, onChange, onReset }: Props) {
   const ids = { q: useId(), skill: useId(), score: useId(), onlyNew: useId() };
   // Ô text và slider giữ giá trị tạm trong state; chỉ ghi vào URL khi người dùng dừng gõ /
   // nhấn Enter / thả slider — tránh mỗi ký tự là một lần gọi API.
@@ -103,7 +108,7 @@ export function JobFilterBar({ filters, onChange, onReset }: Props) {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Tìm vị trí, công ty…"
-          className="h-9 pl-9"
+          className={cn(CONTROL_H, "pl-9")}
         />
       </div>
 
@@ -119,8 +124,8 @@ export function JobFilterBar({ filters, onChange, onReset }: Props) {
           onKeyDown={(e) => {
             if (e.key === "Enter") commitSkill();
           }}
-          placeholder="vd. python"
-          className="h-9"
+          placeholder="python"
+          className={CONTROL_H}
         />
       </div>
 
@@ -180,7 +185,13 @@ export function JobFilterBar({ filters, onChange, onReset }: Props) {
             Chỉ chưa xử lý
           </label>
         </div>
-        <Button variant="ghost" size="sm" onClick={onReset}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-10 md:h-8"
+          disabled={!hasFilters}
+          onClick={onReset}
+        >
           <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
           Xoá lọc
         </Button>

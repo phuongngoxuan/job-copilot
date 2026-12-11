@@ -1,5 +1,6 @@
 import { AlertTriangle, Bookmark, EyeOff } from "lucide-react";
 
+import { JobSalary } from "@/components/inbox/JobSalary";
 import { jobTitle, labelOf, LEVEL_LABELS, WORK_MODE_LABELS } from "@/components/inbox/labels";
 import { ScoreBadge } from "@/components/inbox/ScoreBadge";
 import { SkillTags } from "@/components/inbox/SkillTags";
@@ -14,7 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatFullDate, formatRelativeDate, formatSalary } from "@/lib/format";
+import { formatFullDate, formatRelativeDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { JobStatus, JobSummary } from "@/types/job";
 
@@ -32,7 +33,7 @@ interface TableProps extends JobListProps {
 }
 
 // px-2 (không phải px-4 mặc định của shadcn): 1280px trừ sidebar chỉ còn ~1000px cho 9 cột.
-const CELL = "whitespace-nowrap px-2 py-2 first:pl-3 last:pr-3";
+const CELL = "whitespace-nowrap px-2 py-1.5 first:pl-3 last:pr-3";
 
 export function JobTable({
   jobs,
@@ -102,7 +103,7 @@ export function JobTable({
                 </TableCell>
                 <TableCell className={cn(CELL, "max-w-60")}>
                   <div className="truncate font-medium text-foreground">{jobTitle(job)}</div>
-                  <div className="truncate text-xs text-muted-foreground">
+                  <div className="truncate text-xs leading-tight text-muted-foreground">
                     {job.company ?? "Chưa rõ công ty"}
                     <span className="2xl:hidden">
                       {[labelOf(LEVEL_LABELS, job.level), labelOf(WORK_MODE_LABELS, job.work_mode)]
@@ -114,17 +115,8 @@ export function JobTable({
                     {job.status === "ignored" ? " · Đã bỏ qua" : ""}
                   </div>
                 </TableCell>
-                <TableCell
-                  className={cn(CELL, "text-right tabular-nums")}
-                  // Bảng chỉ hiện số đã quy đổi cho gọn; nguyên văn ngoại tệ xem khi hover/panel.
-                  title={formatSalary(
-                    job.salary_min,
-                    job.salary_max,
-                    job.salary_raw,
-                    job.salary_currency,
-                  )}
-                >
-                  {formatSalary(job.salary_min, job.salary_max, job.salary_raw)}
+                <TableCell className={cn(CELL, "text-right tabular-nums")}>
+                  <JobSalary job={job} short />
                 </TableCell>
                 <TableCell className={cn(CELL, "hidden 2xl:table-cell")}>
                   {labelOf(LEVEL_LABELS, job.level)}
@@ -157,23 +149,29 @@ export function JobTable({
                 </TableCell>
                 <TableCell className={CELL} onClick={(e) => e.stopPropagation()}>
                   <div className="flex justify-end gap-1">
+                    {/* Nút bật/tắt (aria-pressed): bấm lại khi đã lưu/bỏ qua → trả về "Mới". */}
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
+                      className={cn("h-8 w-8", job.status === "saved" && "text-primary")}
                       aria-label={`Lưu ${jobTitle(job)}`}
-                      disabled={job.status === "saved"}
-                      onClick={() => onSetStatus(job.id, "saved")}
+                      aria-pressed={job.status === "saved"}
+                      onClick={() => onSetStatus(job.id, job.status === "saved" ? "new" : "saved")}
                     >
-                      <Bookmark className="h-4 w-4" aria-hidden="true" />
+                      <Bookmark
+                        className={cn("h-4 w-4", job.status === "saved" && "fill-current")}
+                        aria-hidden="true"
+                      />
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
+                      className={cn("h-8 w-8", job.status === "ignored" && "bg-muted text-foreground")}
                       aria-label={`Bỏ qua ${jobTitle(job)}`}
-                      disabled={job.status === "ignored"}
-                      onClick={() => onSetStatus(job.id, "ignored")}
+                      aria-pressed={job.status === "ignored"}
+                      onClick={() =>
+                        onSetStatus(job.id, job.status === "ignored" ? "new" : "ignored")
+                      }
                     >
                       <EyeOff className="h-4 w-4" aria-hidden="true" />
                     </Button>

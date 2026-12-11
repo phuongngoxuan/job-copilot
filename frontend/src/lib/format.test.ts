@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatRelativeDate, formatSalary, scoreBand } from "@/lib/format";
+import { formatRelativeDate, formatSalary, formatSalaryShort, scoreBand } from "@/lib/format";
 
 describe("formatSalary", () => {
   it("formats a VND range in millions", () => {
@@ -20,6 +20,11 @@ describe("formatSalary", () => {
     expect(formatSalary(null, 50, "Up to 2.000 USD", "USD")).toBe("Up to 2.000 USD (~50 tr)");
     expect(formatSalary(25, 37, "1.000-1.500 USD", "USD")).toBe("1.000-1.500 USD (~25–37 tr)");
     expect(formatSalary(25, 35, "25-35 triệu", "VND")).toBe("25–35 tr");
+  });
+
+  it("short form shows only the converted amount for foreign currency", () => {
+    expect(formatSalaryShort(null, 48, "Up to 2.000 USD", "USD")).toBe("~48 tr");
+    expect(formatSalaryShort(25, 35, null, "VND")).toBe("25–35 tr");
   });
 
   it("falls back to the raw text, then 'Thoả thuận'", () => {

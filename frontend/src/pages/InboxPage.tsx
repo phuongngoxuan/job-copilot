@@ -14,6 +14,9 @@ import { useInboxShortcuts } from "@/hooks/useInboxShortcuts";
 import { useJobs, useReanalyzeJobs, useSetJobStatus } from "@/hooks/useJobs";
 import type { JobStatus } from "@/types/job";
 
+// Nút nhỏ (32px) đủ cho chuột, nhưng trên mobile cần vùng chạm ≥ 40px.
+const TAP = "h-10 md:h-8";
+
 function LoadingRows() {
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3" aria-busy="true">
@@ -150,7 +153,14 @@ export function InboxPage() {
         className="flex flex-col items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-6 py-12 text-center"
       >
         <p className="font-medium">Không tải được danh sách JD</p>
-        <p className="text-sm text-muted-foreground">{jobsQuery.error.message}</p>
+        <p className="text-sm text-muted-foreground">
+          Máy chủ gặp lỗi hoặc mất kết nối. Thử lại sau ít phút.
+        </p>
+        {/* Thông báo gốc của backend có thể rất kỹ thuật → giấu sau "Chi tiết" để vẫn debug được. */}
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer">Chi tiết</summary>
+          {jobsQuery.error.message}
+        </details>
         <Button variant="outline" onClick={() => void jobsQuery.refetch()}>
           <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
           Thử lại
@@ -191,7 +201,7 @@ export function InboxPage() {
           <div className="flex gap-2">
             <Button
               variant="outline"
-              size="sm"
+              size="sm" className={TAP}
               disabled={filters.page <= 1}
               onClick={() => setFilters({ page: filters.page - 1 })}
             >
@@ -200,7 +210,7 @@ export function InboxPage() {
             </Button>
             <Button
               variant="outline"
-              size="sm"
+              size="sm" className={TAP}
               disabled={filters.page >= pageCount}
               onClick={() => setFilters({ page: filters.page + 1 })}
             >
@@ -220,7 +230,12 @@ export function InboxPage() {
         <kbd className="font-mono">Enter</kbd> xem · <kbd className="font-mono">S</kbd> lưu ·{" "}
         <kbd className="font-mono">X</kbd> bỏ qua
       </p>
-      <JobFilterBar filters={filters} onChange={setFilters} onReset={reset} />
+      <JobFilterBar
+        filters={filters}
+        hasFilters={hasFilters}
+        onChange={setFilters}
+        onReset={reset}
+      />
 
       {selectedIds.length > 0 ? (
         <div
@@ -231,11 +246,11 @@ export function InboxPage() {
           <span className="mr-auto text-sm font-medium tabular-nums">
             Đã chọn {selectedIds.length} JD
           </span>
-          <Button size="sm" disabled={setStatus.isPending} onClick={() => runBulk("saved")}>
+          <Button size="sm" className={TAP} disabled={setStatus.isPending} onClick={() => runBulk("saved")}>
             Lưu tất cả
           </Button>
           <Button
-            size="sm"
+            size="sm" className={TAP}
             variant="outline"
             disabled={setStatus.isPending}
             onClick={() => runBulk("ignored")}
@@ -243,7 +258,7 @@ export function InboxPage() {
             Bỏ qua tất cả
           </Button>
           <Button
-            size="sm"
+            size="sm" className={TAP}
             variant="outline"
             disabled={reanalyze.isPending}
             onClick={() => reanalyze.mutate(selectedIds, { onSuccess: () => setSelected(new Set()) })}
