@@ -25,6 +25,12 @@ function shortDate(isoDate: string): string {
   return `${day}/${month}`;
 }
 
+/** Tooltip ngày đầy đủ (ui-spec 3), cũng tách chuỗi vì lý do múi giờ như trên. */
+function fullDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-");
+  return `${day}/${month}/${year}`;
+}
+
 interface ApplicationCardProps {
   app: Application;
   dragging: boolean;
@@ -99,7 +105,7 @@ export function ApplicationCard({
           <span className="line-clamp-2">
             {app.next_step}
             {app.next_date ? (
-              <span className="text-muted-foreground tabular-nums">
+              <span className="text-muted-foreground tabular-nums" title={fullDate(app.next_date)}>
                 {" "}
                 · {shortDate(app.next_date)}
               </span>

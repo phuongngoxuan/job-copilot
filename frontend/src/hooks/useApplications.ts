@@ -18,13 +18,13 @@ export function useApplications() {
 interface MoveVars {
   id: number;
   status: ApplicationStatus;
-  /** Lần chuyển do bấm "Hoàn tác" — không hiện thêm toast hoàn tác lồng nhau. */
-  isUndo?: boolean;
+  /** Có = lần chuyển do bấm "Hoàn tác": gửi kèm applied_at cũ, không hiện toast hoàn tác lồng nhau. */
+  undoAppliedAt?: string | null;
 }
 
 interface MoveContext {
-  previous: Application[] | undefined;
-  from: ApplicationStatus | undefined;
+  /** Bản của riêng thẻ này trước khi kéo — để rollback/hoàn tác chỉ đụng đúng thẻ đó. */
+  before: Application | undefined;
 }
 
 /**
@@ -33,28 +33,51 @@ interface MoveContext {
  */
 export function useMoveApplication() {
   const client = useQueryClient();
+  const current = (id: number) =>
+    client.getQueryData<Application[]>(APPLICATIONS_KEY)?.find((a) => a.id === id);
+
   const mutation = useMutation<Application, Error, MoveVars, MoveContext>({
     mutationKey: MOVE_KEY,
-    mutationFn: ({ id, status }) => patchApplicationStatus(id, status),
+    mutationFn: ({ id, status, undoAppliedAt }) =>
+      patchApplicationStatus(
+        id,
+        undoAppliedAt === undefined ? { status } : { status, applied_at: undoAppliedAt },
+      ),
     onMutate: async ({ id, status }) => {
       // Huỷ GET đang chạy: nếu nó về sau, nó sẽ ghi đè bản lạc quan bằng dữ liệu cũ.
       await client.cancelQueries({ queryKey: APPLICATIONS_KEY, exact: true });
-      const previous = client.getQueryData<Application[]>(APPLICATIONS_KEY);
-      const from = previous?.find((a) => a.id === id)?.status;
-      if (previous) client.setQueryData(APPLICATIONS_KEY, withStatus(previous, id, status));
-      return { previous, from };
+      const list = client.getQueryData<Application[]>(APPLICATIONS_KEY);
+      if (list) client.setQueryData(APPLICATIONS_KEY, withStatus(list, id, status));
+      return { before: list?.find((a) => a.id === id) };
     },
-    onError: (error, _vars, context) => {
-      if (context?.previous) client.setQueryData(APPLICATIONS_KEY, context.previous);
-      toast.error(`Không đổi được trạng thái: ${error.message}`);
+    onError: (error, { id }, context) => {
+      // Chỉ trả lại đúng thẻ này: các thẻ khác có thể đang được kéo, không được xoá bản lạc quan của chúng.
+      const before = context?.before;
+      if (before) {
+        client.setQueryData<Application[]>(APPLICATIONS_KEY, (list) =>
+          list?.map((a) => (a.id === id ? before : a)),
+        );
+      }
+      // Lỗi giữ đến khi đóng (ui-spec 3): thẻ đã nhảy về cột cũ, người dùng cần đọc được lý do.
+      toast.error("Không đổi được trạng thái", { description: error.message, duration: Infinity });
     },
-    onSuccess: (_data, { id, status, isUndo }, context) => {
-      const from = context.from;
-      if (isUndo || from === undefined) return;
+    onSuccess: (_data, { id, status, undoAppliedAt }, context) => {
+      const before = context.before;
+      if (undoAppliedAt !== undefined || before === undefined) return;
       toast.success(`Đã chuyển sang “${STATUS_LABEL[status]}”`, {
+        // Một toast cho mỗi thẻ: lần chuyển mới thay toast cũ, không để nút hoàn tác lỗi thời.
+        id: `application-move-${id}`,
+        duration: 3000,
         action: {
           label: "Hoàn tác",
-          onClick: () => mutation.mutate({ id, status: from, isUndo: true }),
+          onClick: () => {
+            // Thẻ đã đổi tiếp sang trạng thái khác thì "hoàn tác" lần cũ sẽ nhảy cóc — bỏ qua.
+            if (current(id)?.status !== status) {
+              toast.info("Thẻ đã đổi sang trạng thái khác, không hoàn tác được");
+              return;
+            }
+            mutation.mutate({ id, status: before.status, undoAppliedAt: before.applied_at });
+          },
         },
       });
     },

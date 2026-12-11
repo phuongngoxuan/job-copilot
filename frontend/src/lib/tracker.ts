@@ -46,6 +46,7 @@ export function isStale(app: Application, now: Date = new Date()): boolean {
 }
 
 export function groupByStatus(apps: Application[]): Record<ApplicationStatus, Application[]> {
+  // fromEntries trả Record<string, …>; ép kiểu an toàn vì key lấy đủ từ APPLICATION_STATUSES.
   const groups = Object.fromEntries(
     APPLICATION_STATUSES.map((s) => [s, [] as Application[]]),
   ) as Record<ApplicationStatus, Application[]>;

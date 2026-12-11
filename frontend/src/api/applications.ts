@@ -7,13 +7,19 @@ export function fetchApplications(signal?: AbortSignal): Promise<Application[]> 
   return apiRequest<Application[]>("/api/applications", { signal });
 }
 
-/** PATCH chỉ gửi `status`: backend ghi đúng 1 event và chỉ đổi field được gửi. */
-export function patchApplicationStatus(
-  id: number,
-  status: ApplicationStatus,
-): Promise<Application> {
+export interface StatusPatch {
+  status: ApplicationStatus;
+  /**
+   * Chỉ gửi khi hoàn tác: backend tự điền applied_at = hôm nay khi thẻ vào applied+, và
+   * applied_at gửi kèm (kể cả null) thắng giá trị tự điền đó → hoàn tác trả lại đúng giá trị cũ.
+   */
+  applied_at?: string | null;
+}
+
+/** PATCH chỉ gửi field có trong `patch`: backend ghi đúng 1 event và để nguyên field khác. */
+export function patchApplicationStatus(id: number, patch: StatusPatch): Promise<Application> {
   return apiRequest<Application>(`/api/applications/${id}`, {
     method: "PATCH",
-    body: JSON.stringify({ status }),
+    body: JSON.stringify(patch),
   });
 }

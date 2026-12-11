@@ -1,12 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { mockApplicationsApi } from "./fixtures/applications";
+import { mockApplicationsApi, PATCH_ERROR_REFETCH_DELAY_MS } from "./fixtures/applications";
 import { mockJobsApi } from "./fixtures/jobs";
 import { snap } from "./helpers";
 
 // T-025a acceptance: kéo thẻ đổi cột, reload vẫn đúng; hoàn tác đưa thẻ về cột cũ.
 
-async function open(page: Page, mode: "data" | "empty" | "error" = "data") {
+async function open(page: Page, mode: Parameters<typeof mockApplicationsApi>[1] = "data") {
   // Shell (badge Inbox) gọi /api/jobs → mock luôn cho khỏi lỗi console.
   await mockJobsApi(page);
   const api = await mockApplicationsApi(page, mode);
@@ -46,21 +46,45 @@ test("kéo thẻ sang cột khác → PATCH status, reload vẫn ở cột mới
   ).toHaveCount(0);
 });
 
-test("Hoàn tác trong toast → thẻ về cột cũ", async ({ page }) => {
+test("Hoàn tác trong toast → thẻ về cột cũ, applied_at tự điền bị trả về null", async ({
+  page,
+}) => {
   const api = await open(page);
   await waitForBoard(page);
 
-  await card(page, "Fullstack Developer").dragTo(column(page, "Sàng lọc"));
-  await expect(column(page, "Sàng lọc").getByRole("article", { name: /Fullstack/ })).toBeVisible();
+  await card(page, "Backend Engineer").dragTo(column(page, "Đã apply"));
+  await expect(
+    column(page, "Đã apply").getByRole("article", { name: /Backend Engineer/ }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Hoàn tác" }).click();
 
-  await expect(column(page, "Phỏng vấn").getByRole("article", { name: /Fullstack/ })).toBeVisible();
+  await expect(
+    column(page, "Đã lưu").getByRole("article", { name: /Backend Engineer/ }),
+  ).toBeVisible();
+  // Backend tự điền applied_at khi vào "applied"; hoàn tác phải gửi kèm giá trị cũ (null),
+  // nếu không DB giữ ngày apply cho một JD chưa hề apply.
   await expect
     .poll(() => api.patches)
     .toEqual([
-      { id: 4, status: "screening" },
-      { id: 4, status: "interview" },
+      { id: 1, status: "applied" },
+      { id: 1, status: "saved", applied_at: null },
     ]);
+});
+
+test("PATCH lỗi → thẻ quay về cột cũ, toast lỗi ở lại", async ({ page }) => {
+  await open(page, "patch-error");
+  await waitForBoard(page);
+
+  await card(page, "Backend Engineer").dragTo(column(page, "Đã apply"));
+  await expect(page.getByText("Không đổi được trạng thái")).toBeVisible();
+  // Timeout ngắn hơn độ trễ GET của fixture: chỉ pass nếu chính client trả thẻ về.
+  const beforeRefetch = { timeout: PATCH_ERROR_REFETCH_DELAY_MS / 2 };
+  await expect(
+    column(page, "Đã lưu").getByRole("article", { name: /Backend Engineer/ }),
+  ).toBeVisible(beforeRefetch);
+  await expect(
+    column(page, "Đã apply").getByRole("article", { name: /Backend Engineer/ }),
+  ).toHaveCount(0, beforeRefetch);
 });
 
 test("đổi trạng thái không cần kéo (bàn phím / mobile)", async ({ page }) => {

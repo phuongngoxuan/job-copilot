@@ -83,7 +83,9 @@ export function KanbanBoard({ applications, onMove }: KanbanBoardProps) {
             </h2>
             {cards.length === 0 ? (
               <p className="rounded-md border border-dashed border-border px-2 py-6 text-center text-xs text-muted-foreground">
-                Kéo thẻ vào đây
+                {/* Cảm ứng không kéo được → mobile chỉ báo cột trống. */}
+                <span className="hidden md:inline">Kéo thẻ vào đây</span>
+                <span className="md:hidden">Chưa có đơn</span>
               </p>
             ) : (
               cards.map((app) => (

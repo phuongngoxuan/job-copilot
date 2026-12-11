@@ -252,6 +252,11 @@
 - **Làm:** nút toggle Kanban/Bảng (nhớ lựa chọn); phễu mini Saved → Offer với tỉ lệ chuyển đổi từ `GET /api/applications/funnel`.
 - **Acceptance:** [ ] Toggle giữ được sau reload · [ ] Phễu hiển thị đúng số của API mock · [ ] `ui-reviewer` APPROVE
 
+### T-024b · Hoàn tác đổi trạng thái thật sự ở backend (phát hiện khi review T-025a)
+- **Status:** todo · **Owner:** agent · **Deps:** T-025a · **Size:** S
+- **Làm:** "Hoàn tác" ở Tracker hiện là một PATCH ngược lại: `status_changed_at` bị đặt về now (thẻ đang đỏ 20 ngày mất cảnh báo) và thêm 1 event, nên phễu "bước xa nhất từng đạt" đếm cả lần kéo nhầm (vd. lỡ kéo sang Offer). Đề xuất `POST /api/applications/{id}/undo`: xoá event cuối nếu tạo trong N phút, khôi phục status/`status_changed_at`/`applied_at`; UI T-025a chuyển sang gọi endpoint này. Đổi API contract → cần người duyệt thiết kế.
+- **Acceptance:** [ ] Hoàn tác không để lại event · [ ] `status_changed_at` về giá trị cũ · [ ] Phễu không đổi sau kéo + hoàn tác
+
 ### T-025c · Bắt đầu theo dõi JD từ UI (phát hiện khi làm T-025a)
 - **Status:** todo · **Owner:** agent · **Deps:** T-025a, T-017 · **Size:** S
 - **Làm:** hiện chưa có chỗ nào trong UI gọi `POST /api/applications` → Tracker chỉ có dữ liệu qua API. Thêm nút "Theo dõi" / "Đã apply" ở chi tiết JD (ui-spec 4.4) tạo application; 409 `existing_id` → "Đã theo dõi" + link sang Tracker.

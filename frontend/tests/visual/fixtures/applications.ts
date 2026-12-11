@@ -53,12 +53,18 @@ export const SAMPLE_APPLICATIONS: Application[] = [
   app(5, "rejected", "Python Developer", "Outsource XYZ", { status_changed_at: daysAgo(40) }),
 ];
 
+export const PATCH_ERROR_REFETCH_DELAY_MS = 5_000;
+
+/** Body của mỗi PATCH đã nhận, theo thứ tự — test so khớp nguyên văn. */
+export type RecordedPatch = { id: number; status: ApplicationStatus; applied_at?: string | null };
+
 export async function mockApplicationsApi(
   page: Page,
-  mode: "data" | "empty" | "error" = "data",
-): Promise<{ patches: Array<{ id: number; status: ApplicationStatus }> }> {
+  // "patch-error": GET bình thường, PATCH luôn 500 — để kiểm rollback của cập nhật lạc quan.
+  mode: "data" | "empty" | "error" | "patch-error" = "data",
+): Promise<{ patches: RecordedPatch[] }> {
   let items = mode === "empty" ? [] : SAMPLE_APPLICATIONS.map((a) => ({ ...a }));
-  const patches: Array<{ id: number; status: ApplicationStatus }> = [];
+  const patches: RecordedPatch[] = [];
 
   // So pathname: glob "**/api/applications**" khớp cả module Vite /src/api/applications.ts.
   await page.route(
@@ -72,10 +78,14 @@ export async function mockApplicationsApi(
       const match = /^\/api\/applications\/(\d+)$/.exec(new URL(request.url()).pathname);
       if (request.method() === "PATCH" && match) {
         const id = Number(match[1]);
-        const { status } = request.postDataJSON() as { status: ApplicationStatus };
-        patches.push({ id, status });
+        const body = request.postDataJSON() as Omit<RecordedPatch, "id">;
+        patches.push({ id, ...body });
+        if (mode === "patch-error") {
+          await route.fulfill({ status: 500, json: { detail: "DB tạm thời không ghi được" } });
+          return;
+        }
         items = items.map((a) =>
-          a.id === id ? { ...a, status, status_changed_at: new Date().toISOString() } : a,
+          a.id === id ? { ...a, ...body, status_changed_at: new Date().toISOString() } : a,
         );
         const updated = items.find((a) => a.id === id);
         await route.fulfill(
@@ -84,6 +94,11 @@ export async function mockApplicationsApi(
             : { status: 404, json: { detail: "not found" } },
         );
         return;
+      }
+      if (mode === "patch-error" && patches.length > 0) {
+        // GET tải lại sau PATCH lỗi bị làm chậm: thẻ về cột cũ trong khoảng này chỉ có thể là
+        // nhờ rollback phía client, không phải nhờ dữ liệu mới từ server.
+        await new Promise((resolve) => setTimeout(resolve, PATCH_ERROR_REFETCH_DELAY_MS));
       }
       await route.fulfill({ json: items });
     },
