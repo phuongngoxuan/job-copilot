@@ -12,11 +12,12 @@ import logging
 from collections.abc import Sequence
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
-from typing import Any
+from typing import Any, get_args
 
 from sqlalchemy import ColumnElement, Date, cast, desc, distinct, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.schemas import CompanyType, WorkMode
 from app.db.models import AiCall, Job
 from app.schemas.stats import (
     AiCost,
@@ -45,8 +46,10 @@ TOP_SKILLS = 20
 LEARN_NEXT_COUNT = 3
 # "JDs worth applying to" for the learn-next card (ui-spec 4.6: score ≥ 65).
 HIGH_SCORE = 65
-WORK_MODES = ("onsite", "hybrid", "remote", "unknown")
-COMPANY_TYPES = ("product", "outsource", "startup", "bank", "unknown")
+# Read from the extraction schema so a value added there shows up as its own chart slice
+# instead of silently being folded into "unknown".
+WORK_MODES: tuple[str, ...] = get_args(WorkMode)
+COMPANY_TYPES: tuple[str, ...] = get_args(CompanyType)
 
 
 def vn_today() -> date:
@@ -93,7 +96,8 @@ async def get_skill_trend(
     """Per-week count and share of JDs requiring each skill (names normalized, duplicates merged)."""
     end = today or vn_today()
     since = window_start(weeks, end)
-    names = list(dict.fromkeys(normalize_one(s) for s in skills))
+    # Blank names dropped: "?skills= " would otherwise produce an all-zero series called "".
+    names = [n for n in dict.fromkeys(normalize_one(s) for s in skills) if n]
     filters = _job_filters(since, end, role)
     week = cast(func.date_trunc("week", _vn_local(Job.created_at)), Date).label("week")
 

@@ -191,6 +191,12 @@ async def test_trend_duplicate_aliases_collapse_to_one_series(db_session: AsyncS
     assert [s.skill for s in trend.series] == ["react"]
 
 
+async def test_trend_blank_skill_names_are_dropped(db_session: AsyncSession) -> None:
+    trend = await stats_service.get_skill_trend(db_session, skills=[" ", "python"], weeks=1, today=TODAY)
+
+    assert [s.skill for s in trend.series] == ["python"]
+
+
 # ---- work mode / company type ------------------------------------------------------------------
 
 
