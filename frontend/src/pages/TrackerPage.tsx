@@ -1,12 +1,17 @@
-import { KanbanSquare, RefreshCw } from "lucide-react";
+import { KanbanSquare, RefreshCw, Table2 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { EmptyState } from "@/components/EmptyState";
+import { ApplicationTable } from "@/components/tracker/ApplicationTable";
+import { FunnelStrip } from "@/components/tracker/FunnelStrip";
 import { KanbanBoard } from "@/components/tracker/KanbanBoard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApplications, useMoveApplication } from "@/hooks/useApplications";
-import { STALE_AFTER_DAYS } from "@/lib/tracker";
+import { useTrackerView } from "@/hooks/useTrackerView";
+import { parseTrackerView, STALE_AFTER_DAYS } from "@/lib/tracker";
+import type { ApplicationStatus } from "@/types/application";
 
 function LoadingBoard() {
   return (
@@ -30,12 +35,13 @@ function LoadingBoard() {
 export function TrackerPage() {
   const query = useApplications();
   const move = useMoveApplication();
+  const [view, setView] = useTrackerView();
+  const onMove = (id: number, status: ApplicationStatus) => move.mutate({ id, status });
 
-  let body;
-  if (query.isPending) {
-    body = <LoadingBoard />;
-  } else if (query.isError) {
-    body = (
+  if (query.isPending) return <LoadingBoard />;
+
+  if (query.isError) {
+    return (
       <div
         role="alert"
         className="flex flex-col items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-6 py-12 text-center"
@@ -54,8 +60,10 @@ export function TrackerPage() {
         </Button>
       </div>
     );
-  } else if (query.data.length === 0) {
-    body = (
+  }
+
+  if (query.data.length === 0) {
+    return (
       <EmptyState
         icon={KanbanSquare}
         title="Chưa có đơn ứng tuyển nào"
@@ -67,23 +75,49 @@ export function TrackerPage() {
         }
       />
     );
-  } else {
-    body = (
-      <KanbanBoard applications={query.data} onMove={(id, status) => move.mutate({ id, status })} />
-    );
   }
 
   return (
+    // Phễu + toggle chỉ hiện khi đã có đơn: với 0 đơn, phễu toàn số 0 chỉ là nhiễu cạnh empty state.
     <div className="flex h-full flex-col gap-4">
-      <p className="text-sm text-muted-foreground">
-        {/* Kéo thả HTML5 không chạy trên màn hình cảm ứng → mobile hướng dẫn dùng ô chọn. */}
-        <span className="hidden md:inline">Kéo thẻ sang cột khác để đổi trạng thái.</span>
-        <span className="md:hidden">
-          Vuốt ngang để xem các cột; đổi trạng thái bằng ô chọn trên thẻ.
-        </span>{" "}
-        Thẻ viền đỏ: quá {STALE_AFTER_DAYS} ngày chưa cập nhật.
-      </p>
-      {body}
+      <FunnelStrip />
+      <Tabs
+        value={view}
+        onValueChange={(value) => setView(parseTrackerView(value))}
+        className="flex-1"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="text-sm text-muted-foreground">
+            {view === "kanban" ? (
+              <>
+                {/* Kéo thả HTML5 không chạy trên màn hình cảm ứng → mobile hướng dẫn dùng ô chọn. */}
+                <span className="hidden md:inline">Kéo thẻ sang cột khác để đổi trạng thái.</span>
+                <span className="md:hidden">
+                  Vuốt ngang để xem các cột; đổi trạng thái bằng ô chọn trên thẻ.
+                </span>{" "}
+              </>
+            ) : null}
+            {view === "kanban" ? "Thẻ viền đỏ" : "Số ngày màu đỏ"}: quá {STALE_AFTER_DAYS} ngày
+            chưa cập nhật.
+          </p>
+          <TabsList aria-label="Kiểu hiển thị">
+            <TabsTrigger value="kanban">
+              <KanbanSquare className="h-4 w-4" aria-hidden="true" />
+              Kanban
+            </TabsTrigger>
+            <TabsTrigger value="table">
+              <Table2 className="h-4 w-4" aria-hidden="true" />
+              Bảng
+            </TabsTrigger>
+          </TabsList>
+        </div>
+        <TabsContent value="kanban" className="flex flex-1 flex-col">
+          <KanbanBoard applications={query.data} onMove={onMove} />
+        </TabsContent>
+        <TabsContent value="table">
+          <ApplicationTable applications={query.data} onMove={onMove} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

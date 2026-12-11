@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { fetchApplications, patchApplicationStatus } from "@/api/applications";
+import { fetchApplications, fetchFunnel, patchApplicationStatus } from "@/api/applications";
 import { STATUS_LABEL, withStatus } from "@/lib/tracker";
 import type { Application, ApplicationStatus } from "@/types/application";
 
@@ -12,6 +12,17 @@ export function useApplications() {
   return useQuery({
     queryKey: APPLICATIONS_KEY,
     queryFn: ({ signal }) => fetchApplications(signal),
+  });
+}
+
+// Key con của APPLICATIONS_KEY: invalidate sau mỗi lần đổi trạng thái (khớp theo tiền tố)
+// tự tải lại cả phễu, không phải nhớ gọi riêng.
+const FUNNEL_KEY = [...APPLICATIONS_KEY, "funnel"] as const;
+
+export function useApplicationFunnel() {
+  return useQuery({
+    queryKey: FUNNEL_KEY,
+    queryFn: ({ signal }) => fetchFunnel(signal),
   });
 }
 

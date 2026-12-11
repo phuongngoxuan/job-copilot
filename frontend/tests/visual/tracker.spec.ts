@@ -160,7 +160,10 @@ test("bảng: thẻ quá 14 ngày có cảnh báo đỏ", async ({ page }) => {
   await waitForBoard(page);
   await page.getByRole("tab", { name: "Bảng" }).click();
   const row = page.getByRole("row", { name: /Senior Node.js/ });
-  await expect(row.getByText(/20 ngày/)).toHaveClass(/text-destructive/);
+  // Số ngày có 2 bản trong DOM (cột riêng ≥ md, dưới tên công ty < md) → lấy bản đang hiện.
+  await expect(row.locator("span:visible", { hasText: /^20 ngày/ })).toHaveClass(
+    /text-destructive/,
+  );
 });
 
 test("phễu mini hiện đúng số và tỉ lệ chuyển đổi của API", async ({ page }) => {
@@ -177,6 +180,22 @@ test("phễu mini hiện đúng số và tỉ lệ chuyển đổi của API", a
   await expect(stage("Offer")).toContainText("0%");
   // Bước đầu không có bước trước → không có tỉ lệ.
   await expect(stage("Đã lưu")).not.toContainText("%");
+});
+
+test("mobile 375px: phễu cuộn ngang trong chỗ của nó, cả trang không bị tràn ngang", async ({
+  page,
+}) => {
+  await open(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.getByRole("list", { name: "Phễu ứng tuyển" })).toBeVisible({
+    timeout: 20_000,
+  });
+  for (const tab of ["Kanban", "Bảng"]) {
+    await page.getByRole("tab", { name: tab }).click();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBe(375);
+  }
 });
 
 test("tracker 1280/375 × light/dark", async ({ page }) => {

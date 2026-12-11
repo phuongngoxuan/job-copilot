@@ -1,10 +1,14 @@
 import { apiRequest } from "@/api/http";
-import type { Application, ApplicationStatus } from "@/types/application";
+import type { Application, ApplicationStatus, Funnel } from "@/types/application";
 
 // Hàm gọi /api/applications (T-024). Component dùng hook trong src/hooks/useApplications.ts.
 
 export function fetchApplications(signal?: AbortSignal): Promise<Application[]> {
   return apiRequest<Application[]>("/api/applications", { signal });
+}
+
+export function fetchFunnel(signal?: AbortSignal): Promise<Funnel> {
+  return apiRequest<Funnel>("/api/applications/funnel", { signal });
 }
 
 export interface StatusPatch {
