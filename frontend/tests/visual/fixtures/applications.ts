@@ -43,10 +43,12 @@ export const SAMPLE_APPLICATIONS: Application[] = [
   app(3, "applied", "Senior Node.js Developer", "Shop Online JSC", {
     // > 14 ngày chưa cập nhật → thẻ phải đỏ.
     status_changed_at: daysAgo(20),
+    applied_at: "2026-11-20",
     next_step: "Hỏi lại HR",
     next_date: "2026-12-20",
   }),
   app(4, "interview", "Fullstack Developer", "Công ty ABC", {
+    applied_at: "2026-12-01",
     next_step: "PV vòng 2 với CTO",
     next_date: "2026-12-18",
   }),

@@ -21,7 +21,7 @@ export function FunnelStrip() {
       <div className="flex shrink-0 gap-2 overflow-hidden sm:grid sm:grid-cols-5" aria-busy="true">
         <span className="sr-only">Đang tải phễu ứng tuyển…</span>
         {Array.from({ length: 5 }, (_, i) => (
-          <Skeleton key={i} className="h-[76px] w-28 shrink-0 sm:w-auto" />
+          <Skeleton key={i} className="h-[76px] w-24 shrink-0 sm:w-auto" />
         ))}
       </div>
     );
@@ -43,7 +43,8 @@ export function FunnelStrip() {
   }
 
   return (
-    // < 640px: 5 ô chia đều chỉ còn ~60px, nhãn "Phỏng vấn" bị cắt → cuộn ngang, ô rộng cố định.
+    // < 640px: 5 ô chia đều chỉ còn ~60px, nhãn "Phỏng vấn" bị cắt → cuộn ngang, ô rộng cố định
+    // 96px để ở 375px ô thứ 4 lộ một phần — báo hiệu còn bước phía sau.
     // tabIndex: vùng cuộn không có phần tử focus được bên trong → phải tự nhận focus thì
     // người dùng bàn phím mới cuộn tới ô "Offer" được (axe scrollable-region-focusable).
     <ol
@@ -59,7 +60,7 @@ export function FunnelStrip() {
             key={stage.status}
             // relative: span sr-only (absolute) phải bám vào ô; không thì ô đang khuất trong vùng
             // cuộn ngang đẩy nó ra ngoài, làm cả trang cuộn ngang trên mobile.
-            className="relative flex w-28 min-w-0 shrink-0 snap-start flex-col gap-1 rounded-lg border border-border bg-card p-3 sm:w-auto"
+            className="relative flex w-24 min-w-0 shrink-0 snap-start flex-col gap-1 rounded-lg border border-border bg-card p-3 sm:w-auto"
           >
             <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
               <span

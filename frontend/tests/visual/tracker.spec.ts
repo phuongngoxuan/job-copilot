@@ -161,6 +161,8 @@ test("bảng: thẻ quá 14 ngày có cảnh báo đỏ", async ({ page }) => {
   await page.getByRole("tab", { name: "Bảng" }).click();
   const row = page.getByRole("row", { name: /Senior Node.js/ });
   await expect(row.getByText(/20 ngày/)).toHaveClass(/text-destructive/);
+  // Ngày apply là kiểu date "YYYY-MM-DD" → hiện dd/mm/yyyy, không lệch múi giờ.
+  await expect(row.getByText("20/11/2026")).toBeVisible();
 });
 
 test("phễu mini hiện đúng số và tỉ lệ chuyển đổi của API", async ({ page }) => {
