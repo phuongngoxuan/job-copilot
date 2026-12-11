@@ -105,10 +105,53 @@ function filterJobs(jobs: JobSummary[], url: URL): JobSummary[] {
   );
 }
 
+function detail(j: JobSummary) {
+  return { ...j, raw_text: "", rule_score: null, ai_score: null };
+}
+
+// Quy ước cho POST /api/jobs (T-016): text chứa DUPLICATE_MARKER → 409 trỏ về JD 1;
+// mọi URL → 422 như khi trang bắt đăng nhập; còn lại tạo JD mới tên NEW_JOB_TITLE.
+export const DUPLICATE_MARKER = "[[trùng JD 1]]";
+export const NEW_JOB_TITLE = "Data Engineer (Python, Airflow)";
+export const URL_FETCH_ERROR = "Trang yêu cầu đăng nhập. Hãy dán nội dung JD.";
+
+export interface MockOptions {
+  // Độ trễ của POST để kịp thấy/chụp tiến trình theo bước.
+  createDelayMs?: number;
+}
+
+async function handleCreate(route: Route, jobs: JobSummary[], delayMs: number): Promise<void> {
+  if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
+  const body = route.request().postDataJSON() as { text?: string; url?: string };
+  if (body.url) {
+    await route.fulfill({ status: 422, json: { detail: URL_FETCH_ERROR } });
+    return;
+  }
+  if (body.text?.includes(DUPLICATE_MARKER)) {
+    await route.fulfill({
+      status: 409,
+      json: { detail: "JD này đã có trong hệ thống.", existing_id: 1 },
+    });
+    return;
+  }
+  const created = job(Math.max(...jobs.map((j) => j.id)) + 1, {
+    title: NEW_JOB_TITLE,
+    company: "Data Corp",
+    skills_required: ["python", "airflow", "sql"],
+    final_score: null,
+    created_at: new Date().toISOString(),
+  });
+  // Backend mặc định sắp "mới nhất trước" → JD vừa thêm nằm đầu danh sách. Mock không sắp xếp
+  // lại cả mảng (thứ tự SAMPLE_JOBS là thứ tự các test Inbox đang dựa vào), chỉ chèn lên đầu.
+  jobs.unshift(created);
+  await route.fulfill({ status: 201, json: { job: detail(created), message: null } });
+}
+
 /** Giả lập /api/jobs. `mode` dùng để chụp trạng thái empty/error. */
 export async function mockJobsApi(
   page: Page,
   mode: "data" | "empty" | "error" = "data",
+  options: MockOptions = {},
 ): Promise<void> {
   // So pathname thay vì glob "**/api/jobs**": glob đó khớp cả module Vite /src/api/jobs.ts
   // → trả JSON thay cho JS và app không khởi động được.
@@ -123,11 +166,23 @@ export async function mockJobsApi(
       const body = route.request().postDataJSON() as { status: JobSummary["status"] };
       const found = jobs.find((j) => j.id === id);
       if (found) found.status = body.status;
-      await route.fulfill({ json: { ...found, raw_text: "", rule_score: null, ai_score: null } });
+      await route.fulfill({ json: found ? detail(found) : null });
+      return;
+    }
+    if (route.request().method() === "POST" && url.pathname === "/api/jobs") {
+      await handleCreate(route, jobs, options.createDelayMs ?? 0);
       return;
     }
     if (mode === "error") {
       await route.fulfill({ status: 500, json: { detail: "boom" } });
+      return;
+    }
+    const idMatch = /^\/api\/jobs\/(\d+)$/.exec(url.pathname);
+    if (idMatch) {
+      const found = jobs.find((j) => j.id === Number(idMatch[1]));
+      await route.fulfill(
+        found ? { json: detail(found) } : { status: 404, json: { detail: "Không tìm thấy JD" } },
+      );
       return;
     }
     const items = mode === "empty" ? [] : filterJobs(jobs, url);
