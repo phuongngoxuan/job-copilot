@@ -203,12 +203,12 @@
 - **Tách** (PR > 400 dòng): T-020a (backend) + T-020b (UI).
 
 ### T-020a · Profile API (bảng `profile`, `GET/PUT /api/profile`, gợi ý kỹ năng)
-- **Status:** doing · **Owner:** agent · **Deps:** T-013 · **Size:** S
+- **Status:** review (PR #17) · **Owner:** agent · **Deps:** T-013 · **Size:** S
 - **Acceptance:**
-  - [ ] Lưu/đọc đúng (GET khi chưa có hồ sơ trả hồ sơ rỗng; PUT ghi đè toàn bộ, chỉ 1 dòng)
-  - [ ] Validate lương > 0, mức kỹ năng 1–5 (422)
-  - [ ] Kỹ năng được normalize khi lưu (alias → tên chuẩn, gộp trùng)
-  - [ ] `GET /api/profile/skill-options` trả danh sách kỹ năng chuẩn cho autocomplete
+  - [x] Lưu/đọc đúng (GET khi chưa có hồ sơ trả hồ sơ rỗng; PUT ghi đè toàn bộ, chỉ 1 dòng)
+  - [x] Validate lương > 0, mức kỹ năng 1–5 (422)
+  - [x] Kỹ năng được normalize khi lưu (alias → tên chuẩn, gộp trùng)
+  - [x] `GET /api/profile/skill-options` trả danh sách kỹ năng chuẩn cho autocomplete
 
 ### T-020b · UI Cài đặt — phần Profile
 - **Status:** todo · **Owner:** agent · **Deps:** T-020a · **Size:** M

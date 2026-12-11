@@ -78,7 +78,7 @@ Ký hiệu: ∥ = có thể chạy song song với task liền trước.
 | 13 | T-015 UI Inbox | |
 | 14 | T-016 UI Thêm JD | |
 | 15 | T-017 UI Chi tiết JD | |
-| 16 | T-020 Profile API + UI | |
+| 16 | T-020 Profile API + UI | Tách: T-020a (API) → T-020b (UI) |
 | 17 | T-024 Tracker API | |
 | 18 | T-025 UI Tracker (Kanban) | |
 | 19 | T-026 Thống kê + UI Thị trường | |
@@ -165,3 +165,4 @@ PR: `gh pr create --base <branch trước> --title "T-xxx: <tiêu đề>"`, body
 | 13 | T-015 | feat/T-015-inbox-ui | #14 | review | `/jobs`: lọc theo URL (`useJobFilters`), `useJobs`/`useSetJobStatus` (src/hooks), panel Sheet; Enter → panel (T-017 đổi sang `/jobs/:id`); Playwright mock `tests/visual/fixtures/jobs.ts` |
 | 14 | T-016 | feat/T-016-add-jd-ui | #15 | review | Dialog ở AppShell (`useShell().openAddJob`, phím N); xong → `/jobs` state `{openJobId}` mở panel (T-017 đổi sang `/jobs/:id`); `ui/tabs.tsx` tự viết (không được `npm install` @radix-ui/react-tabs) — đề xuất thay bằng shadcn |
 | 15 | T-017 | feat/T-017-job-detail-ui | #16 | review | `/jobs/:id` (`JobDetailPage`); Enter ở Inbox mở trang này (state `inboxSearch` để quay về đúng bộ lọc), click dòng vẫn mở panel; trích dẫn flag tách ở `lib/flags.ts`; ScoreCard giữ chỗ "—" chờ T-022 |
+| 16a | T-020a | feat/T-020a-profile-api | #17 | review | `GET/PUT /api/profile` (PUT ghi đè, upsert 1 dòng `id=1`), `GET /api/profile/skill-options`; kỹ năng `[{name, level}]` đã normalize; GET chưa có hồ sơ → rỗng, `updated_at: null` |
