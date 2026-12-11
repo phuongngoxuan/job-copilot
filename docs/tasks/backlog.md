@@ -252,6 +252,11 @@
 - **Làm:** nút toggle Kanban/Bảng (nhớ lựa chọn); phễu mini Saved → Offer với tỉ lệ chuyển đổi từ `GET /api/applications/funnel`.
 - **Acceptance:** [ ] Toggle giữ được sau reload · [ ] Phễu hiển thị đúng số của API mock · [ ] `ui-reviewer` APPROVE
 
+### T-025c · Bắt đầu theo dõi JD từ UI (phát hiện khi làm T-025a)
+- **Status:** todo · **Owner:** agent · **Deps:** T-025a, T-017 · **Size:** S
+- **Làm:** hiện chưa có chỗ nào trong UI gọi `POST /api/applications` → Tracker chỉ có dữ liệu qua API. Thêm nút "Theo dõi" / "Đã apply" ở chi tiết JD (ui-spec 4.4) tạo application; 409 `existing_id` → "Đã theo dõi" + link sang Tracker.
+- **Acceptance:** [ ] Bấm nút → thẻ xuất hiện ở Tracker (Playwright) · [ ] 409 hiển thị trạng thái đã theo dõi
+
 ### T-026 · API thống kê + UI Thị trường
 - **Status:** todo · **Owner:** agent · **Deps:** T-013 · **Size:** M
 - **Làm:** `/api/stats/skills`, `/skills/trend`, `/work-mode`, `/company-type`, `/ai-cost`. UI ui-spec 4.6 + thẻ "Nên học tiếp".

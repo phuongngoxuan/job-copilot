@@ -37,7 +37,9 @@ function app(
 
 export const SAMPLE_APPLICATIONS: Application[] = [
   app(1, "saved", "Backend Engineer (Python)", "FinTech Việt"),
-  app(2, "saved", "AI Engineer", "VinAI Lab", { job: { id: 102, title: "AI Engineer", company: "VinAI Lab", final_score: null } }),
+  app(2, "saved", "AI Engineer", "VinAI Lab", {
+    job: { id: 102, title: "AI Engineer", company: "VinAI Lab", final_score: null },
+  }),
   app(3, "applied", "Senior Node.js Developer", "Shop Online JSC", {
     // > 14 ngày chưa cập nhật → thẻ phải đỏ.
     status_changed_at: daysAgo(20),

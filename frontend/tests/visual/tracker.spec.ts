@@ -19,36 +19,46 @@ const column = (page: Page, name: string) => page.getByRole("region", { name });
 const card = (page: Page, title: string) => page.getByRole("article", { name: new RegExp(title) });
 
 async function waitForBoard(page: Page): Promise<void> {
-  await expect(card(page, "Backend Engineer")).toBeVisible();
+  // Lần goto đầu tiên Vite phải compile trang trên máy yếu → cho dư thời gian.
+  await expect(card(page, "Backend Engineer")).toBeVisible({ timeout: 20_000 });
 }
+
+// Kéo thả HTML5 hỏng nếu bảng cuộn ngang giữa lúc kéo, nên chỉ kéo giữa các cột đã nằm
+// trong viewport 1280px (4 cột đầu).
 
 test("kéo thẻ sang cột khác → PATCH status, reload vẫn ở cột mới", async ({ page }) => {
   const api = await open(page);
   await waitForBoard(page);
 
   await card(page, "Backend Engineer").dragTo(column(page, "Đã apply"));
-  await expect(column(page, "Đã apply").getByRole("article", { name: /Backend Engineer/ })).toBeVisible();
+  await expect(
+    column(page, "Đã apply").getByRole("article", { name: /Backend Engineer/ }),
+  ).toBeVisible();
   await expect.poll(() => api.patches).toEqual([{ id: 1, status: "applied" }]);
 
   await page.reload();
   await waitForBoard(page);
-  await expect(column(page, "Đã apply").getByRole("article", { name: /Backend Engineer/ })).toBeVisible();
-  await expect(column(page, "Đã lưu").getByRole("article", { name: /Backend Engineer/ })).toHaveCount(0);
+  await expect(
+    column(page, "Đã apply").getByRole("article", { name: /Backend Engineer/ }),
+  ).toBeVisible();
+  await expect(
+    column(page, "Đã lưu").getByRole("article", { name: /Backend Engineer/ }),
+  ).toHaveCount(0);
 });
 
 test("Hoàn tác trong toast → thẻ về cột cũ", async ({ page }) => {
   const api = await open(page);
   await waitForBoard(page);
 
-  await card(page, "Fullstack Developer").dragTo(column(page, "Offer"));
-  await expect(column(page, "Offer").getByRole("article", { name: /Fullstack/ })).toBeVisible();
+  await card(page, "Fullstack Developer").dragTo(column(page, "Sàng lọc"));
+  await expect(column(page, "Sàng lọc").getByRole("article", { name: /Fullstack/ })).toBeVisible();
   await page.getByRole("button", { name: "Hoàn tác" }).click();
 
   await expect(column(page, "Phỏng vấn").getByRole("article", { name: /Fullstack/ })).toBeVisible();
   await expect
     .poll(() => api.patches)
     .toEqual([
-      { id: 4, status: "offer" },
+      { id: 4, status: "screening" },
       { id: 4, status: "interview" },
     ]);
 });
@@ -57,9 +67,13 @@ test("đổi trạng thái không cần kéo (bàn phím / mobile)", async ({ pa
   const api = await open(page);
   await waitForBoard(page);
 
-  await card(page, "AI Engineer").getByRole("combobox", { name: /Chuyển trạng thái/ }).click();
+  await card(page, "AI Engineer")
+    .getByRole("combobox", { name: /Chuyển trạng thái/ })
+    .click();
   await page.getByRole("option", { name: "Sàng lọc" }).click();
-  await expect(column(page, "Sàng lọc").getByRole("article", { name: /AI Engineer/ })).toBeVisible();
+  await expect(
+    column(page, "Sàng lọc").getByRole("article", { name: /AI Engineer/ }),
+  ).toBeVisible();
   await expect.poll(() => api.patches).toEqual([{ id: 2, status: "screening" }]);
 });
 
@@ -69,7 +83,9 @@ test("thẻ quá 14 ngày không cập nhật → cảnh báo đỏ; bước ti�
   const stale = card(page, "Senior Node.js");
   await expect(stale.getByText(/20 ngày/)).toHaveClass(/text-destructive/);
   await expect(stale.getByText("Hỏi lại HR")).toBeVisible();
-  await expect(card(page, "Backend Engineer").getByText(/2 ngày/)).not.toHaveClass(/text-destructive/);
+  await expect(card(page, "Backend Engineer").getByText(/2 ngày/)).not.toHaveClass(
+    /text-destructive/,
+  );
 });
 
 test("chưa có đơn → empty state dẫn về Inbox", async ({ page }) => {
