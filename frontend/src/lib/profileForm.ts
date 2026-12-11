@@ -9,10 +9,7 @@ export const MAX_SALARY = 10_000;
 export const DEFAULT_SKILL_LEVEL = 3;
 
 export type TagField =
-  | "target_roles"
-  | "preferred_locations"
-  | "preferred_company_types"
-  | "dealbreakers";
+  "target_roles" | "preferred_locations" | "preferred_company_types" | "dealbreakers";
 
 /**
  * Trạng thái form: lương/CV giữ dạng chuỗi như người dùng gõ, chỉ đổi kiểu khi gửi.
@@ -40,7 +37,12 @@ export function draftFromProfile(profile: Profile): ProfileDraft {
     preferred_company_types: profile.preferred_company_types,
     dealbreakers: profile.dealbreakers,
     newSkill: { name: "", level: DEFAULT_SKILL_LEVEL },
-    tagText: { target_roles: "", preferred_locations: "", preferred_company_types: "", dealbreakers: "" },
+    tagText: {
+      target_roles: "",
+      preferred_locations: "",
+      preferred_company_types: "",
+      dealbreakers: "",
+    },
   };
 }
 
@@ -68,7 +70,10 @@ export function validateDraft(draft: ProfileDraft): ProfileErrors {
   const errors: ProfileErrors = {};
   const salary = draft.salary.trim();
   // Regex thay vì Number(): Number("12.5") / Number("1e3") vẫn ra số nhưng backend cần int.
-  if (salary !== "" && (!/^\d+$/.test(salary) || Number(salary) <= 0 || Number(salary) > MAX_SALARY)) {
+  if (
+    salary !== "" &&
+    (!/^\d+$/.test(salary) || Number(salary) <= 0 || Number(salary) > MAX_SALARY)
+  ) {
     errors.salary_expect_min = SALARY_MESSAGE;
   }
   if (draft.cv.length > MAX_CV_CHARS) errors.full_cv_text = CV_MESSAGE;

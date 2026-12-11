@@ -11,7 +11,10 @@ import { useProfile } from "@/hooks/useProfile";
 function LoadingProfile() {
   // Cùng khung với form (tiêu đề, danh sách kỹ năng, lưới 2 cột, CV) để nội dung không nhảy.
   return (
-    <div className="flex flex-col gap-6 rounded-xl border border-border p-4 md:p-6" aria-busy="true">
+    <div
+      className="flex flex-col gap-6 rounded-xl border border-border p-4 md:p-6"
+      aria-busy="true"
+    >
       <span className="sr-only">Đang tải hồ sơ…</span>
       <div className="flex flex-col gap-2">
         <Skeleton className="h-6 w-24" />

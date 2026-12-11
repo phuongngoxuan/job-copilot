@@ -56,7 +56,8 @@ export function ProfileForm({ profile }: { profile: Profile }) {
     values: draft[field],
     onChange: (values: string[]) => update(field, values),
     text: draft.tagText[field],
-    onTextChange: (text: string) => setDraft((prev) => ({ ...prev, tagText: { ...prev.tagText, [field]: text } })),
+    onTextChange: (text: string) =>
+      setDraft((prev) => ({ ...prev, tagText: { ...prev.tagText, [field]: text } })),
     error: errors[field],
   });
 
@@ -103,7 +104,8 @@ export function ProfileForm({ profile }: { profile: Profile }) {
             <div>
               <p className="font-medium">Chưa có hồ sơ</p>
               <p className="text-muted-foreground">
-                Thêm kỹ năng, lương mong muốn và địa điểm rồi bấm “Lưu hồ sơ” để bắt đầu chấm điểm JD.
+                Thêm kỹ năng, lương mong muốn và địa điểm rồi bấm “Lưu hồ sơ” để bắt đầu chấm điểm
+                JD.
               </p>
             </div>
           </div>
@@ -150,22 +152,26 @@ export function ProfileForm({ profile }: { profile: Profile }) {
             </p>
           </Field>
           <TagInput
-            label="Vị trí mục tiêu"            placeholder="vd. Backend Engineer"
+            label="Vị trí mục tiêu"
+            placeholder="vd. Backend Engineer"
             {...tagProps("target_roles")}
           />
           <TagInput
-            label="Địa điểm"            placeholder="vd. Hà Nội, Remote"
+            label="Địa điểm"
+            placeholder="vd. Hà Nội, Remote"
             {...tagProps("preferred_locations")}
           />
           <TagInput
-            label="Loại công ty"            placeholder="product, outsource, startup, bank"
+            label="Loại công ty"
+            placeholder="product, outsource, startup, bank"
             suggestions={COMPANY_TYPES}
             {...tagProps("preferred_company_types")}
           />
         </div>
 
         <TagInput
-          label="Dealbreakers"          placeholder="vd. OT cuối tuần, onsite 100%"
+          label="Dealbreakers"
+          placeholder="vd. OT cuối tuần, onsite 100%"
           {...tagProps("dealbreakers")}
         />
 
@@ -190,7 +196,10 @@ export function ProfileForm({ profile }: { profile: Profile }) {
               cvTooLong || errors.full_cv_text ? "text-destructive" : "text-muted-foreground",
             )}
           >
-            <span>{errors.full_cv_text ?? (cvTooLong ? "CV quá dài." : "Dán text thuần, không cần định dạng.")}</span>
+            <span>
+              {errors.full_cv_text ??
+                (cvTooLong ? "CV quá dài." : "Dán text thuần, không cần định dạng.")}
+            </span>
             <span className="tabular-nums">
               {draft.cv.length.toLocaleString("vi-VN")}/{MAX_CV_CHARS.toLocaleString("vi-VN")} ký tự
             </span>
@@ -232,7 +241,10 @@ export function ProfileForm({ profile }: { profile: Profile }) {
           ) : null}
           <Button type="submit" className="h-10 md:h-9" disabled={save.isPending}>
             {save.isPending ? (
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              <Loader2
+                className="mr-1.5 h-4 w-4 animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
             ) : null}
             Lưu hồ sơ
           </Button>

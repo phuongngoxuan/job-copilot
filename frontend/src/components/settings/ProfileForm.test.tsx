@@ -31,7 +31,9 @@ function mockFetch(putResponse: { status: number; body: unknown }): unknown[] {
           new Response(JSON.stringify(putResponse.body), { status: putResponse.status }),
         );
       }
-      return Promise.resolve(new Response(JSON.stringify(url.endsWith("skill-options") ? [] : PROFILE)));
+      return Promise.resolve(
+        new Response(JSON.stringify(url.endsWith("skill-options") ? [] : PROFILE)),
+      );
     }),
   );
   return puts;

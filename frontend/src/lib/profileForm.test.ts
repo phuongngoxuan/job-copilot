@@ -92,9 +92,7 @@ describe("fieldErrorsFromApi", () => {
   });
 
   it("lỗi khác → thông báo chung", () => {
-    expect(fieldErrorsFromApi(new ApiError(500, "Lỗi máy chủ (500)", null)).form).toMatch(
-      /500/,
-    );
+    expect(fieldErrorsFromApi(new ApiError(500, "Lỗi máy chủ (500)", null)).form).toMatch(/500/);
     expect(fieldErrorsFromApi(new Error("Failed to fetch")).form).toBeTruthy();
   });
 });

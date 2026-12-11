@@ -90,7 +90,10 @@ export function SkillEditor({ skills, onChange, pending, onPendingChange, option
     <fieldset className="flex flex-col gap-2" aria-describedby={error ? "skills-error" : undefined}>
       <legend className="mb-1.5 text-sm font-medium">Kỹ năng</legend>
       {skills.length > 0 ? (
-        <ul aria-label="Kỹ năng đã thêm" className="flex flex-col divide-y divide-border rounded-md border border-border">
+        <ul
+          aria-label="Kỹ năng đã thêm"
+          className="flex flex-col divide-y divide-border rounded-md border border-border"
+        >
           {skills.map((skill) => (
             <li key={skill.name} className="flex items-center gap-2 px-3 py-1.5">
               <span className="min-w-0 flex-1 truncate text-sm" title={skill.name}>
@@ -126,7 +129,8 @@ export function SkillEditor({ skills, onChange, pending, onPendingChange, option
           list={LIST_ID}
           placeholder="vd. python, react, docker…"
           aria-invalid={error ? true : undefined}
-          className={cn(CONTROL_H, "min-w-0 flex-1 basis-48", INVALID_FIELD)}
+          // Mobile: ô nhập chiếm cả dòng (placeholder không bị cắt), mức + "Thêm" xuống dòng 2.
+          className={cn(CONTROL_H, "min-w-0 flex-1 basis-full md:basis-48", INVALID_FIELD)}
         />
         <LevelSelect
           value={pending.level}
@@ -136,7 +140,7 @@ export function SkillEditor({ skills, onChange, pending, onPendingChange, option
         <Button
           type="button"
           variant="outline"
-          className={CONTROL_H}
+          className={cn(CONTROL_H, "flex-1 md:flex-none")}
           onClick={commit}
           disabled={pending.name.trim() === ""}
         >

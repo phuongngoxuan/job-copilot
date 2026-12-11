@@ -61,7 +61,10 @@ export async function mockProfileApi(
             status: 422,
             json: {
               detail: [
-                { loc: ["body", "skills", 0, "name"], msg: "String should have at most 60 characters" },
+                {
+                  loc: ["body", "skills", 0, "name"],
+                  msg: "String should have at most 60 characters",
+                },
               ],
             },
           });
