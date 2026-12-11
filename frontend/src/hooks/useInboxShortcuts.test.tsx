@@ -56,6 +56,17 @@ describe("useInboxShortcuts", () => {
     listbox.remove();
   });
 
+  it("ignores keys on a focused Select trigger (combobox typeahead)", () => {
+    const h = handlers();
+    renderHook(() => useInboxShortcuts(h, true));
+    const trigger = document.createElement("button");
+    trigger.setAttribute("role", "combobox");
+    document.body.appendChild(trigger);
+    fireEvent.keyDown(trigger, { key: "s" });
+    expect(h.save).not.toHaveBeenCalled();
+    trigger.remove();
+  });
+
   it("ignores modifier combos and does nothing when disabled", () => {
     const h = handlers();
     const { rerender } = renderHook(({ on }) => useInboxShortcuts(h, on), {

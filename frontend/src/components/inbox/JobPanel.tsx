@@ -1,4 +1,11 @@
-import { AlertTriangle, Bookmark, CheckCircle2, ExternalLink, EyeOff, RefreshCw } from "lucide-react";
+import {
+  AlertTriangle,
+  Bookmark,
+  CheckCircle2,
+  ExternalLink,
+  EyeOff,
+  RefreshCw,
+} from "lucide-react";
 import type { ReactNode } from "react";
 
 import { JobSalary } from "@/components/inbox/JobSalary";
@@ -72,12 +79,17 @@ export function JobPanel({ job, onClose, onSetStatus, onReanalyze, busy }: Props
                 </p>
                 <p className="text-sm tabular-nums">
                   <JobSalary job={job} />
-                  <span className="text-muted-foreground"> · Thêm {formatFullDate(job.created_at)}</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · Thêm {formatFullDate(job.created_at)}
+                  </span>
                 </p>
               </div>
               <div className="flex flex-col items-center gap-1">
                 <ScoreBadge score={job.final_score} className="h-12 min-w-14 text-xl" />
-                <span className="text-xs text-muted-foreground">{scoreBand(job.final_score).label}</span>
+                <span className="text-xs text-muted-foreground">
+                  {scoreBand(job.final_score).label}
+                </span>
               </div>
             </header>
 
@@ -100,7 +112,12 @@ export function JobPanel({ job, onClose, onSetStatus, onReanalyze, busy }: Props
                 {job.status === "ignored" ? "Đã bỏ qua" : "Bỏ qua"}
               </Button>
               {job.ingest_status === "failed" ? (
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => onReanalyze(job.id)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => onReanalyze(job.id)}
+                >
                   <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   Phân tích lại
                 </Button>

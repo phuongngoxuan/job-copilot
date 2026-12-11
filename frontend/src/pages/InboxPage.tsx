@@ -9,7 +9,12 @@ import { JobPanel } from "@/components/inbox/JobPanel";
 import { JobTable } from "@/components/inbox/JobTable";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DEFAULT_FILTERS, filtersToSearchParams, PAGE_SIZE, useJobFilters } from "@/hooks/useJobFilters";
+import {
+  DEFAULT_FILTERS,
+  filtersToSearchParams,
+  PAGE_SIZE,
+  useJobFilters,
+} from "@/hooks/useJobFilters";
 import { useInboxShortcuts } from "@/hooks/useInboxShortcuts";
 import { useJobs, useReanalyzeJobs, useSetJobStatus } from "@/hooks/useJobs";
 import type { JobStatus } from "@/types/job";
@@ -19,7 +24,10 @@ const TAP = "h-10 md:h-8";
 
 function LoadingRows() {
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3" aria-busy="true">
+    <div
+      className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3"
+      aria-busy="true"
+    >
       <span className="sr-only">Đang tải danh sách JD…</span>
       {Array.from({ length: 6 }, (_, i) => (
         <div key={i} className="flex h-11 items-center gap-3">
@@ -56,8 +64,11 @@ export function InboxPage() {
   const panelJob = jobs.find((j) => j.id === panelId) ?? null;
   // Sắp xếp không phải "lọc": đổi sort mà rỗng vẫn là Inbox trống thật.
   const hasFilters =
-    filtersToSearchParams({ ...filters, page: DEFAULT_FILTERS.page, sort: DEFAULT_FILTERS.sort })
-      .toString() !== "";
+    filtersToSearchParams({
+      ...filters,
+      page: DEFAULT_FILTERS.page,
+      sort: DEFAULT_FILTERS.sort,
+    }).toString() !== "";
 
   const changeStatus = useCallback(
     (ids: number[], status: JobStatus) => {
@@ -77,8 +88,10 @@ export function InboxPage() {
   // S/X rồi tự sang dòng kế (kiểu Gmail): lọc "chỉ chưa xử lý" làm dòng vừa xử lý biến mất,
   // nếu giữ activeId cũ thì J tiếp theo nhảy về dòng 1.
   const triageActive = (status: JobStatus) => {
-    if (activeId === null) return;
     const index = jobs.findIndex((j) => j.id === activeId);
+    // -1: JD đang chọn đã rời danh sách (vd. vừa Lưu trong panel) — không được đổi trạng thái
+    // một JD người dùng không còn nhìn thấy.
+    if (activeId === null || index === -1) return;
     const neighbour = jobs[index + 1] ?? jobs[index - 1];
     changeStatus([activeId], status);
     if (neighbour) setActiveId(neighbour.id);
@@ -90,7 +103,9 @@ export function InboxPage() {
       prev: () => moveActive(-1),
       save: () => triageActive("saved"),
       ignore: () => triageActive("ignored"),
-      open: () => activeId !== null && setPanelId(activeId),
+      open: () => {
+        if (jobs.some((j) => j.id === activeId)) setPanelId(activeId);
+      },
     },
     // Panel đang mở thì phím thuộc về panel (Esc đóng, Tab trong panel) — tránh J/K chạy ngầm.
     // Dựa vào panelJob chứ không phải panelId: JD có thể rời danh sách (lọc "chưa xử lý" rồi
@@ -102,6 +117,13 @@ export function InboxPage() {
     // Dọn panelId "mồ côi" (xem trên), để JD đó không tự bật lại panel nếu sau này quay lại list.
     if (panelId !== null && jobsQuery.isSuccess && panelJob === null) setPanelId(null);
   }, [panelId, panelJob, jobsQuery.isSuccess]);
+
+  useEffect(() => {
+    // Tương tự cho dòng đang chọn: JD rời danh sách thì bỏ chọn, J tiếp theo bắt đầu từ dòng 1.
+    if (activeId !== null && jobsQuery.isSuccess && !jobs.some((j) => j.id === activeId)) {
+      setActiveId(null);
+    }
+  }, [activeId, jobs, jobsQuery.isSuccess]);
 
   useEffect(() => {
     // Trang vượt quá cuối (vừa xử lý hết JD trang cuối, hoặc link cũ ?page=9) → về trang cuối,
@@ -201,7 +223,8 @@ export function InboxPage() {
           <div className="flex gap-2">
             <Button
               variant="outline"
-              size="sm" className={TAP}
+              size="sm"
+              className={TAP}
               disabled={filters.page <= 1}
               onClick={() => setFilters({ page: filters.page - 1 })}
             >
@@ -210,7 +233,8 @@ export function InboxPage() {
             </Button>
             <Button
               variant="outline"
-              size="sm" className={TAP}
+              size="sm"
+              className={TAP}
               disabled={filters.page >= pageCount}
               onClick={() => setFilters({ page: filters.page + 1 })}
             >
@@ -246,11 +270,17 @@ export function InboxPage() {
           <span className="mr-auto text-sm font-medium tabular-nums">
             Đã chọn {selectedIds.length} JD
           </span>
-          <Button size="sm" className={TAP} disabled={setStatus.isPending} onClick={() => runBulk("saved")}>
+          <Button
+            size="sm"
+            className={TAP}
+            disabled={setStatus.isPending}
+            onClick={() => runBulk("saved")}
+          >
             Lưu tất cả
           </Button>
           <Button
-            size="sm" className={TAP}
+            size="sm"
+            className={TAP}
             variant="outline"
             disabled={setStatus.isPending}
             onClick={() => runBulk("ignored")}
@@ -258,10 +288,13 @@ export function InboxPage() {
             Bỏ qua tất cả
           </Button>
           <Button
-            size="sm" className={TAP}
+            size="sm"
+            className={TAP}
             variant="outline"
             disabled={reanalyze.isPending}
-            onClick={() => reanalyze.mutate(selectedIds, { onSuccess: () => setSelected(new Set()) })}
+            onClick={() =>
+              reanalyze.mutate(selectedIds, { onSuccess: () => setSelected(new Set()) })
+            }
           >
             {reanalyze.isPending ? "Đang phân tích…" : "Phân tích lại"}
           </Button>

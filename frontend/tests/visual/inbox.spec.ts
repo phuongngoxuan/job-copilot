@@ -61,6 +61,8 @@ test("J/K di chuyển dòng, Enter mở panel chi tiết, S lưu", async ({ page
   );
   await page.keyboard.press("s");
   expect((await patch).postDataJSON()).toEqual({ status: "saved" });
+  // S xong tự sang dòng kế để triage liên tục.
+  await expect(page.locator("tr[aria-current='true']")).toContainText("Senior Node.js Developer");
 });
 
 test("lọc chưa xử lý: Lưu trong panel thì panel đóng và phím tắt vẫn chạy", async ({ page }) => {
@@ -76,6 +78,17 @@ test("lọc chưa xử lý: Lưu trong panel thì panel đóng và phím tắt v
   // JD đã lưu rời khỏi danh sách "chưa xử lý" → panel tự đóng.
   await expect(panel).toBeHidden();
   await expect(page.getByRole("table").getByText("Backend Engineer (Python)")).toHaveCount(0);
+
+  // JD vừa lưu đã khuất: X không được âm thầm đổi nó thành "ignored".
+  const patches: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "PATCH") patches.push(r.url());
+  });
+  await page.keyboard.press("x");
+  await expect(page.locator("tr[aria-current='true']")).toHaveCount(0);
+  // Kiểm "không có request" thì không có sự kiện để chờ → đợi ngắn cho request (nếu có) kịp đi.
+  await page.waitForTimeout(500);
+  expect(patches).toEqual([]);
 
   await page.keyboard.press("j");
   await expect(page.locator("tr[aria-current='true']")).toHaveCount(1);

@@ -23,8 +23,9 @@ function shouldIgnore(target: EventTarget | null, key: string): boolean {
   // Đang gõ trong ô lọc thì "s"/"x" là chữ, không phải lệnh.
   if (target.isContentEditable) return true;
   if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return true;
-  // Trong dropdown/dialog đang mở, phím thuộc về nó (typeahead của Select, Enter chọn mục).
-  if (target.closest("[role=listbox],[role=dialog],[role=menu]")) return true;
+  // Trong dropdown/dialog, phím thuộc về nó: Radix Select có typeahead cả khi đang đóng
+  // (focus ở trigger role=combobox) — "s" sẽ vừa đổi Level thành Senior vừa lưu JD.
+  if (target.closest("[role=listbox],[role=combobox],[role=dialog],[role=menu]")) return true;
   // Chỉ Enter mới cần giữ hành vi gốc của nút/link/checkbox (bấm nút). J/K/S/X vẫn chạy,
   // nếu không thì vừa tick checkbox hay bấm "Sau" là phím tắt "chết" cho tới khi click ra ngoài.
   if (key !== "Enter") return false;

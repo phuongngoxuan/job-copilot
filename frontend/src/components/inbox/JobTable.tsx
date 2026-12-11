@@ -166,7 +166,10 @@ export function JobTable({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className={cn("h-8 w-8", job.status === "ignored" && "bg-muted text-foreground")}
+                      className={cn(
+                        "h-8 w-8",
+                        job.status === "ignored" && "bg-muted text-foreground",
+                      )}
                       aria-label={`Bỏ qua ${jobTitle(job)}`}
                       aria-pressed={job.status === "ignored"}
                       onClick={() =>
