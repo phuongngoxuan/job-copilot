@@ -1,6 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 
-import type { Application, ApplicationStatus } from "../../../src/types/application";
+import type { Application, ApplicationStatus, Funnel } from "../../../src/types/application";
 
 // Giả lập /api/applications (T-024) cho Playwright. Danh sách nằm trong closure của Node chứ
 // không phải trong trang, nên reload trang vẫn thấy trạng thái đã PATCH — giống server thật,
@@ -53,6 +53,27 @@ export const SAMPLE_APPLICATIONS: Application[] = [
   app(5, "rejected", "Python Developer", "Outsource XYZ", { status_changed_at: daysAgo(40) }),
 ];
 
+// Số cố ý KHÁC số đếm từ SAMPLE_APPLICATIONS: phễu phải hiện đúng số của API, không tự đếm
+// lại từ danh sách thẻ (backend đếm "bước xa nhất từng đạt", client không biết lịch sử).
+export const SAMPLE_FUNNEL: Funnel = {
+  stages: [
+    { status: "saved", reached: 12, conversion_rate: null },
+    { status: "applied", reached: 9, conversion_rate: 0.75 },
+    { status: "screening", reached: 6, conversion_rate: 0.6667 },
+    { status: "interview", reached: 3, conversion_rate: 0.5 },
+    { status: "offer", reached: 0, conversion_rate: 0 },
+  ],
+  current: { saved: 2, applied: 1, screening: 0, interview: 1, offer: 0, rejected: 1, ghosted: 0 },
+  total: 12,
+};
+
+// Đúng dạng backend trả khi chưa có đơn: đủ 5 bước = 0, tỉ lệ null, đủ 7 trạng thái = 0.
+const EMPTY_FUNNEL: Funnel = {
+  stages: SAMPLE_FUNNEL.stages.map((s) => ({ ...s, reached: 0, conversion_rate: null })),
+  current: { saved: 0, applied: 0, screening: 0, interview: 0, offer: 0, rejected: 0, ghosted: 0 },
+  total: 0,
+};
+
 export const PATCH_ERROR_REFETCH_DELAY_MS = 5_000;
 
 /** Body của mỗi PATCH đã nhận, theo thứ tự — test so khớp nguyên văn. */
@@ -75,7 +96,12 @@ export async function mockApplicationsApi(
         await route.fulfill({ status: 500, json: { detail: "boom" } });
         return;
       }
-      const match = /^\/api\/applications\/(\d+)$/.exec(new URL(request.url()).pathname);
+      const pathname = new URL(request.url()).pathname;
+      if (pathname === "/api/applications/funnel") {
+        await route.fulfill({ json: mode === "empty" ? EMPTY_FUNNEL : SAMPLE_FUNNEL });
+        return;
+      }
+      const match = /^\/api\/applications\/(\d+)$/.exec(pathname);
       if (request.method() === "PATCH" && match) {
         const id = Number(match[1]);
         const body = request.postDataJSON() as Omit<RecordedPatch, "id">;

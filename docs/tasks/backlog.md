@@ -248,7 +248,7 @@
 - **Acceptance:** [x] Playwright kéo thẻ đổi cột, reload vẫn đúng · [x] Hoàn tác đưa thẻ về cột cũ · [x] `ui-reviewer` APPROVE
 
 ### T-025b · UI Tracker — dạng bảng + phễu mini
-- **Status:** todo · **Owner:** agent · **Deps:** T-025a · **Size:** S
+- **Status:** doing · **Owner:** agent · **Deps:** T-025a · **Size:** S
 - **Làm:** nút toggle Kanban/Bảng (nhớ lựa chọn); phễu mini Saved → Offer với tỉ lệ chuyển đổi từ `GET /api/applications/funnel`.
 - **Acceptance:** [ ] Toggle giữ được sau reload · [ ] Phễu hiển thị đúng số của API mock · [ ] `ui-reviewer` APPROVE
 

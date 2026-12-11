@@ -123,7 +123,73 @@ test("lỗi tải → Thử lại", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Thử lại" })).toBeVisible({ timeout: 15_000 });
 });
 
+// T-025b acceptance: toggle Kanban/Bảng giữ sau reload; phễu hiện đúng số của API mock.
+
+test("toggle sang Bảng → reload vẫn là Bảng; đổi trạng thái được ngay trong bảng", async ({
+  page,
+}) => {
+  const api = await open(page);
+  await waitForBoard(page);
+
+  await page.getByRole("tab", { name: "Bảng" }).click();
+  const table = page.getByRole("table", { name: "Danh sách đơn ứng tuyển" });
+  await expect(table.getByRole("row", { name: /Backend Engineer/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Đã apply" })).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "Bảng" })).toHaveAttribute("aria-selected", "true", {
+    timeout: 20_000,
+  });
+  await expect(table.getByRole("row", { name: /Senior Node.js/ })).toBeVisible();
+
+  await table
+    .getByRole("row", { name: /AI Engineer/ })
+    .getByRole("combobox", { name: /Chuyển trạng thái/ })
+    .click();
+  await page.getByRole("option", { name: "Sàng lọc" }).click();
+  await expect.poll(() => api.patches).toEqual([{ id: 2, status: "screening" }]);
+
+  await page.getByRole("tab", { name: "Kanban" }).click();
+  await page.reload();
+  await waitForBoard(page);
+  await expect(page.getByRole("tab", { name: "Kanban" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("bảng: thẻ quá 14 ngày có cảnh báo đỏ", async ({ page }) => {
+  await open(page);
+  await waitForBoard(page);
+  await page.getByRole("tab", { name: "Bảng" }).click();
+  const row = page.getByRole("row", { name: /Senior Node.js/ });
+  await expect(row.getByText(/20 ngày/)).toHaveClass(/text-destructive/);
+});
+
+test("phễu mini hiện đúng số và tỉ lệ chuyển đổi của API", async ({ page }) => {
+  await open(page);
+  const funnel = page.getByRole("list", { name: "Phễu ứng tuyển" });
+  await expect(funnel.getByRole("listitem")).toHaveCount(5, { timeout: 20_000 });
+  const stage = (label: string) => funnel.getByRole("listitem").filter({ hasText: label });
+  await expect(stage("Đã lưu")).toContainText("12");
+  await expect(stage("Đã apply")).toContainText("9");
+  await expect(stage("Đã apply")).toContainText("75%");
+  await expect(stage("Sàng lọc")).toContainText("6");
+  await expect(stage("Sàng lọc")).toContainText("67%");
+  await expect(stage("Phỏng vấn")).toContainText("50%");
+  await expect(stage("Offer")).toContainText("0%");
+  // Bước đầu không có bước trước → không có tỉ lệ.
+  await expect(stage("Đã lưu")).not.toContainText("%");
+});
+
 test("tracker 1280/375 × light/dark", async ({ page }) => {
   await open(page);
   await snap(page, "tracker", { ready: waitForBoard });
+});
+
+test("tracker dạng bảng 1280/375 × light/dark", async ({ page }) => {
+  await open(page);
+  await waitForBoard(page);
+  await page.getByRole("tab", { name: "Bảng" }).click();
+  await snap(page, "tracker-table", {
+    ready: (p) =>
+      expect(p.getByRole("row", { name: /Backend Engineer/ })).toBeVisible({ timeout: 20_000 }),
+  });
 });
