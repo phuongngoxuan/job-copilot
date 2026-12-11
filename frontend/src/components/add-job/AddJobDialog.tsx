@@ -31,6 +31,7 @@ import type { InboxLocationState, JobSummary } from "@/types/job";
 type TabValue = AddJobSource | "image";
 const TAB_VALUES: readonly string[] = ["text", "url", "image"] satisfies TabValue[];
 const isTabValue = (value: string): value is TabValue => TAB_VALUES.includes(value);
+const TAB_CLASS = "h-10 flex-1 sm:flex-none md:h-auto";
 
 // Backend trả 413 khi > 30k ký tự (T-013) → chặn sớm ở client cho khỏi chờ.
 const MAX_TEXT = 30_000;
@@ -48,33 +49,32 @@ interface Props {
 
 function StepList({ steps, current }: { steps: string[]; current: number }) {
   return (
-    <ol
-      role="status"
-      aria-live="polite"
-      className="flex flex-col gap-2 rounded-md border border-border bg-muted/40 p-3 text-sm"
-    >
-      {steps.map((label, index) => {
-        const done = index < current;
-        const active = index === current;
-        return (
-          <li key={label} className="flex items-center gap-2">
-            {done ? (
-              <Check className="h-4 w-4 text-success" aria-hidden="true" />
-            ) : active ? (
-              <Loader2
-                className="h-4 w-4 animate-spin text-primary motion-reduce:animate-none"
-                aria-hidden="true"
-              />
-            ) : (
-              <Circle className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            )}
-            <span className={active ? "font-medium" : done ? "" : "text-muted-foreground"}>
-              {label}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
+    // role=status ở div bọc ngoài: đặt thẳng lên <ol> sẽ làm mất ngữ nghĩa danh sách.
+    <div role="status" aria-live="polite">
+      <ol className="flex flex-col gap-2 rounded-md border border-border bg-muted/40 p-3 text-sm">
+        {steps.map((label, index) => {
+          const done = index < current;
+          const active = index === current;
+          return (
+            <li key={label} className="flex items-center gap-2">
+              {done ? (
+                <Check className="h-4 w-4 text-success" aria-hidden="true" />
+              ) : active ? (
+                <Loader2
+                  className="h-4 w-4 animate-spin text-primary motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Circle className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              )}
+              <span className={active ? "font-medium" : done ? "" : "text-muted-foreground"}>
+                {label}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 
@@ -166,9 +166,15 @@ export function AddJobDialog({ open, onOpenChange }: Props) {
           : { label: "Xem", onClick: () => goToJob(job.id, job) };
         if (message) {
           // 202: JD đã lưu nhưng AI lỗi → vẫn mở JD, panel có nút "Phân tích lại".
-          toast.warning("Đã lưu JD nhưng AI chưa phân tích được", { description: message, action });
+          // ui-spec 3: toast lỗi/cảnh báo giữ đến khi người dùng đóng.
+          toast.warning("Đã lưu JD nhưng AI chưa phân tích được", {
+            description: message,
+            action,
+            duration: Infinity,
+          });
         } else {
-          toast.success("Đã thêm JD", { action });
+          // Góc dưới: panel JD vừa mở nằm bên phải-trên, toast góc trên sẽ che tiêu đề/điểm.
+          toast.success("Đã thêm JD", { action, position: "bottom-right" });
         }
         if (stillOpen) goToJob(job.id, job);
       },
@@ -179,8 +185,12 @@ export function AddJobDialog({ open, onOpenChange }: Props) {
           const existingId = view.existingId;
           toast.error("JD này đã có trong Inbox", {
             action: { label: "Mở", onClick: () => goToJob(existingId) },
+            duration: Infinity,
           });
-        } else toast.error(view.message);
+        } else {
+          // Dialog đã đóng (người dùng đi làm việc khác) → toast phải ở lại tới khi họ đọc.
+          toast.error("Không thêm được JD", { description: view.message, duration: Infinity });
+        }
       },
     });
   };
@@ -255,14 +265,19 @@ export function AddJobDialog({ open, onOpenChange }: Props) {
             validateJobUrl báo lỗi tiếng Việt ngay dưới ô. */}
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <Tabs value={tab} onValueChange={changeTab}>
-            <TabsList aria-label="Nguồn JD" className="w-full justify-start sm:w-auto">
-              <TabsTrigger value="text" className="flex-1 sm:flex-none">
+            {/* self-start: Tabs là flex-col nên không có nó thanh tab bị kéo giãn hết chiều ngang.
+                h-12/h-10 trên mobile: mỗi tab đủ 40px vùng chạm. */}
+            <TabsList
+              aria-label="Nguồn JD"
+              className="h-12 w-full justify-start sm:w-auto sm:self-start md:h-10"
+            >
+              <TabsTrigger value="text" className={TAB_CLASS}>
                 Dán text
               </TabsTrigger>
-              <TabsTrigger value="url" className="flex-1 sm:flex-none">
+              <TabsTrigger value="url" className={TAB_CLASS}>
                 URL
               </TabsTrigger>
-              <TabsTrigger value="image" disabled className="flex-1 sm:flex-none">
+              <TabsTrigger value="image" disabled className={TAB_CLASS}>
                 Ảnh
                 <span className="rounded-full border border-border px-1.5 text-xs font-normal">
                   sắp có

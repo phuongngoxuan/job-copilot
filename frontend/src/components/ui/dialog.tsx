@@ -39,7 +39,8 @@ const DialogContent = React.forwardRef<
         "fixed z-50 grid w-full gap-4 border border-border bg-card p-6 shadow-lg duration-150",
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         // Mobile: sheet từ dưới lên, cao tối đa 90% màn hình và tự cuộn.
-        "inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto rounded-t-xl",
+        // pb safe-area: nút ở chân sheet không nằm sát thanh home của iPhone.
+        "inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto rounded-t-xl pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pb-6",
         "data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom",
         // Desktop: căn giữa (giống shadcn gốc).
         "md:inset-x-auto md:bottom-auto md:left-[50%] md:top-[50%] md:max-w-lg md:translate-x-[-50%] md:translate-y-[-50%] md:rounded-xl",
@@ -51,7 +52,8 @@ const DialogContent = React.forwardRef<
     >
       {children}
       <DialogPrimitive.Close
-        className="absolute right-4 top-4 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        // 40px vùng chạm trên mobile (ui-spec: tap target), 32px trên desktop.
+        className="absolute right-2 top-2 inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring md:right-3 md:top-3 md:h-8 md:w-8"
         aria-label="Đóng"
       >
         <X className="h-4 w-4" />
@@ -62,7 +64,7 @@ const DialogContent = React.forwardRef<
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col gap-1.5 pr-6", className)} {...props} />;
+  return <div className={cn("flex flex-col gap-1.5 pr-8", className)} {...props} />;
 }
 
 function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

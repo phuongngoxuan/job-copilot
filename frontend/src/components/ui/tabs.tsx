@@ -89,7 +89,8 @@ function TabsTrigger({ value, className, onClick, ...props }: TabsTriggerProps) 
       role="tab"
       id={idOf(tabs.baseId, "tab", value)}
       aria-selected={selected}
-      aria-controls={idOf(tabs.baseId, "panel", value)}
+      // Panel của tab chưa chọn không được render → chỉ trỏ aria-controls khi panel tồn tại.
+      aria-controls={selected ? idOf(tabs.baseId, "panel", value) : undefined}
       data-state={selected ? "active" : "inactive"}
       // Roving tabindex: Tab chỉ dừng ở tab đang chọn, mũi tên di chuyển giữa các tab.
       tabIndex={selected ? 0 : -1}
