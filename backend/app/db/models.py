@@ -10,6 +10,7 @@ from sqlalchemy import (
     Computed,
     Date,
     DateTime,
+    ForeignKey,
     Index,
     Integer,
     Numeric,
@@ -20,7 +21,7 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
@@ -128,6 +129,71 @@ class Profile(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+# Order matters: the first five are the pipeline the funnel measures, in sequence (design 6.1).
+APPLICATION_STATUSES = ("saved", "applied", "screening", "interview", "offer", "rejected", "ghosted")
+
+
+class Application(Base):
+    """One job the user is pursuing — design.md 6.1, plus the columns the tracker needs (T-024)."""
+
+    __tablename__ = "applications"
+    __table_args__ = (
+        # One application per JD: the Kanban shows one card per job, and a second row would split
+        # its history and count it twice in the funnel.
+        UniqueConstraint("job_id", name="uq_applications_job_id"),
+        CheckConstraint(_in_check("status", APPLICATION_STATUSES), name="ck_applications_status"),
+    )
+    __mapper_args__ = {"eager_defaults": True}
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # NOT NULL (design allowed NULL): an application without a JD has nothing to show on its card.
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"))
+    status: Mapped[str] = mapped_column(String(15), server_default="saved")
+    applied_at: Mapped[date | None] = mapped_column(Date)
+    next_step: Mapped[str | None] = mapped_column(Text)
+    next_date: Mapped[date | None] = mapped_column(Date)
+    notes: Mapped[str | None] = mapped_column(Text)
+    # Not in design 6.1: the Kanban card shows "days in current status" (red after 14 days,
+    # ui-spec 4.5). updated_at would not do — editing a note must not reset that counter.
+    status_changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    # lazy="raise": under AsyncSession an implicit lazy load fails with MissingGreenlet anyway;
+    # raising makes a forgotten selectinload() an obvious error instead of a confusing one.
+    job: Mapped[Job] = relationship(lazy="raise")
+    events: Mapped[list["ApplicationEvent"]] = relationship(
+        # The DB's ON DELETE CASCADE removes the history (passive_deletes); without the "delete"
+        # cascade SQLAlchemy would instead try to NULL each loaded event's application_id.
+        lazy="raise",
+        order_by="ApplicationEvent.id",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class ApplicationEvent(Base):
+    """One status change of an application (T-024) — the history behind the funnel and KPIs.
+
+    Append-only. The first event of every application has from_status NULL (its creation), so
+    "which stages did it pass through" is answered from this table alone.
+    """
+
+    __tablename__ = "application_events"
+    __table_args__ = (
+        CheckConstraint(_in_check("to_status", APPLICATION_STATUSES), name="ck_application_events_to_status"),
+    )
+    __mapper_args__ = {"eager_defaults": True}
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    application_id: Mapped[int] = mapped_column(ForeignKey("applications.id", ondelete="CASCADE"), index=True)
+    from_status: Mapped[str | None] = mapped_column(String(15))
+    to_status: Mapped[str] = mapped_column(String(15))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class AiCall(Base):
