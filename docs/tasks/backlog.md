@@ -233,9 +233,9 @@
 - **Acceptance:** [ ] rule < 50 → không gọi LLM (test) · [ ] `ai_calls` cho thấy cache hit từ lần gọi thứ 2 (test với fake ghi nhận cache_control)
 
 ### T-024 · Tracker API
-- **Status:** todo · **Owner:** agent · **Deps:** T-013 · **Size:** S
+- **Status:** review (PR #19) · **Owner:** agent · **Deps:** T-013 · **Size:** S
 - **Làm:** bảng `applications` + `application_events` (lịch sử đổi trạng thái); CRUD; `GET /api/applications/funnel` (số lượng + tỉ lệ chuyển đổi).
-- **Acceptance:** [ ] Mỗi lần đổi status ghi 1 event · [ ] Funnel đúng với dữ liệu test
+- **Acceptance:** [x] Mỗi lần đổi status ghi 1 event · [x] Funnel đúng với dữ liệu test
 
 ### T-025 · UI Tracker (Kanban)
 - **Status:** todo · **Owner:** agent · **Deps:** T-024 · **Size:** M
