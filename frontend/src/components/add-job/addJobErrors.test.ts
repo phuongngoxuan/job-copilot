@@ -18,7 +18,9 @@ describe("describeAddJobError", () => {
   });
 
   it("422 ở tab URL → gợi ý dán text, giữ thông báo của backend", () => {
-    const error = new ApiError(422, "Trang yêu cầu đăng nhập. Hãy dán nội dung JD.", {});
+    const detail = "Trang yêu cầu đăng nhập. Hãy dán nội dung JD.";
+    // Đúng dạng body backend trả (api/jobs.py `_fetch_failed`).
+    const error = new ApiError(422, detail, { detail });
     expect(describeAddJobError(error, "url")).toEqual({
       kind: "url",
       message: "Trang yêu cầu đăng nhập. Hãy dán nội dung JD.",

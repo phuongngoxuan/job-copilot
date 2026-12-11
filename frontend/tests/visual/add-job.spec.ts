@@ -47,11 +47,17 @@ test("dán text → JD mới nằm đầu Inbox và panel của nó tự mở", 
   expect((await post).postDataJSON()).toEqual({ text: JD_TEXT });
 
   await expect(dialog).toBeHidden();
-  const firstRow = page.getByRole("table").locator("tbody tr").first();
-  await expect(firstRow).toContainText(NEW_JOB_TITLE);
   // Chưa có trang /jobs/:id (T-017) → "chuyển tới chi tiết" = panel chi tiết của JD mới.
   const panel = page.getByRole("dialog");
   await expect(panel.getByRole("heading", { name: NEW_JOB_TITLE })).toBeVisible();
+  await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  await page.screenshot({ path: "test-results/screens/add-job-done-desktop-light.png" });
+
+  // Panel modal làm phần còn lại aria-hidden → đóng panel rồi mới kiểm bảng theo role.
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  const firstRow = page.getByRole("table").locator("tbody tr").first();
+  await expect(firstRow).toContainText(NEW_JOB_TITLE);
 });
 
 test("URL lỗi → thông báo gợi ý dán text, bấm chuyển sang tab Dán text", async ({ page }) => {

@@ -1,11 +1,31 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { fetchJobs, patchJobStatus, reanalyzeJob } from "@/api/jobs";
+import { createJob, fetchJob, fetchJobs, patchJobStatus, reanalyzeJob } from "@/api/jobs";
 import { filtersToApiQuery } from "@/hooks/useJobFilters";
 import type { JobFilters, JobStatus } from "@/types/job";
 
 export const JOBS_KEY = ["jobs"] as const;
+
+/** Một JD theo id; `null` = chưa cần (vd. chỉ tải khi gặp 409 trùng để biết ngày thêm). */
+export function useJob(id: number | null) {
+  return useQuery({
+    queryKey: [...JOBS_KEY, "detail", id],
+    queryFn: ({ signal }) =>
+      id === null ? Promise.reject(new Error("no job id")) : fetchJob(id, signal),
+    enabled: id !== null,
+  });
+}
+
+/** Thêm JD (text/URL). Toast + điều hướng do dialog quyết định vì tuỳ việc dialog còn mở hay không. */
+export function useCreateJob() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: createJob,
+    // 201 và 202 đều đã có dòng mới trong DB → Inbox phải tải lại để JD mới hiện ở đầu.
+    onSuccess: () => client.invalidateQueries({ queryKey: JOBS_KEY }),
+  });
+}
 
 export function useJobs(filters: JobFilters) {
   const query = filtersToApiQuery(filters);

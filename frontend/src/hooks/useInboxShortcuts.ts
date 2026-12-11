@@ -18,7 +18,8 @@ const KEY_MAP: Record<string, keyof InboxShortcutHandlers> = {
   Enter: "open",
 };
 
-function shouldIgnore(target: EventTarget | null, key: string): boolean {
+/** true = phím này thuộc về phần tử đang focus (ô nhập, dropdown, dialog), không phải phím tắt. */
+export function shouldIgnoreShortcut(target: EventTarget | null, key: string): boolean {
   if (!(target instanceof HTMLElement)) return false;
   // Đang gõ trong ô lọc thì "s"/"x" là chữ, không phải lệnh.
   if (target.isContentEditable) return true;
@@ -41,7 +42,7 @@ export function useInboxShortcuts(handlers: InboxShortcutHandlers, enabled: bool
     if (!enabled) return undefined;
     function onKeyDown(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
-      if (shouldIgnore(event.target, event.key)) return;
+      if (shouldIgnoreShortcut(event.target, event.key)) return;
       const action = KEY_MAP[event.key.length === 1 ? event.key.toLowerCase() : event.key];
       if (!action) return;
       event.preventDefault();
