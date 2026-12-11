@@ -8,6 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/lib/theme";
 import { InboxPage } from "@/pages/InboxPage";
 import { InterviewPage } from "@/pages/InterviewPage";
+import { JobDetailPage } from "@/pages/JobDetailPage";
 import { MarketPage } from "@/pages/MarketPage";
 import { MockInterviewPage } from "@/pages/MockInterviewPage";
 import { MyProgressPage } from "@/pages/MyProgressPage";
@@ -29,6 +30,7 @@ export function App() {
               <Route element={<AppShell />}>
                 <Route index element={<TodayPage />} />
                 <Route path="jobs" element={<InboxPage />} />
+                <Route path="jobs/:id" element={<JobDetailPage />} />
                 <Route path="tracker" element={<TrackerPage />} />
                 <Route path="market" element={<MarketPage />} />
                 <Route path="salary" element={<SalaryPage />} />

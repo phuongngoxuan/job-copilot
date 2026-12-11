@@ -26,7 +26,9 @@ test("red flag: hover (và focus bàn phím) thấy trích dẫn nguyên văn t�
   await page.screenshot({ path: "test-results/screens/job-detail-flag-tooltip-desktop-light.png" });
 
   // Không có chuột vẫn đọc được trích dẫn: flag nhận focus bằng Tab.
-  await page.mouse.move(0, 0);
+  // (Escape để đóng: Playwright "dịch chuyển" chuột tức thời, Radix giữ tooltip trong vùng
+  // grace của hoverable content nên mouse.move không chắc chắn đóng được.)
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   await flag.focus();
   await expect(page.getByRole("tooltip")).toContainText(QUOTE);

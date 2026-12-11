@@ -129,8 +129,9 @@ export function InboxPage() {
       prev: () => moveActive(-1),
       save: () => triageActive("saved"),
       ignore: () => triageActive("ignored"),
+      // ui-spec 4.2: click dòng → panel xem nhanh; Enter → trang chi tiết đầy đủ (T-017).
       open: () => {
-        if (jobs.some((j) => j.id === activeId)) setPanelId(activeId);
+        if (activeId !== null && jobs.some((j) => j.id === activeId)) navigate(`/jobs/${activeId}`);
       },
     },
     // Panel đang mở thì phím thuộc về panel (Esc đóng, Tab trong panel) — tránh J/K chạy ngầm.
@@ -281,7 +282,7 @@ export function InboxPage() {
     <div className="flex h-full flex-col gap-4">
       <p className="hidden text-sm text-muted-foreground md:block">
         Phím tắt: <kbd className="font-mono">J</kbd>/<kbd className="font-mono">K</kbd> di chuyển ·{" "}
-        <kbd className="font-mono">Enter</kbd> xem · <kbd className="font-mono">S</kbd> lưu ·{" "}
+        <kbd className="font-mono">Enter</kbd> mở chi tiết · <kbd className="font-mono">S</kbd> lưu ·{" "}
         <kbd className="font-mono">X</kbd> bỏ qua
       </p>
       <JobFilterBar

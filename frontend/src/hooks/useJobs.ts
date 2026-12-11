@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { ApiError } from "@/api/http";
 import { createJob, fetchJob, fetchJobs, patchJobStatus, reanalyzeJob } from "@/api/jobs";
 import { filtersToApiQuery } from "@/hooks/useJobFilters";
 import type { JobFilters, JobStatus } from "@/types/job";
@@ -14,6 +15,9 @@ export function useJob(id: number | null) {
     queryFn: ({ signal }) =>
       id === null ? Promise.reject(new Error("no job id")) : fetchJob(id, signal),
     enabled: id !== null,
+    // 404 (JD đã xoá / link sai) thử lại cũng vô ích, chỉ làm trang "Không tìm thấy" hiện chậm.
+    retry: (failureCount, error) =>
+      !(error instanceof ApiError && error.status < 500) && failureCount < 1,
   });
 }
 
