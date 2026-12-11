@@ -63,6 +63,14 @@ export interface InboxLocationState {
   openJob?: JobSummary;
 }
 
+/**
+ * router state khi từ Inbox mở trang /jobs/:id: query bộ lọc của Inbox lúc đó, để link
+ * "← Inbox" quay về đúng danh sách đã lọc (bộ lọc nằm trong URL, link trơn "/jobs" làm mất nó).
+ */
+export interface JobDetailLocationState {
+  inboxSearch?: string;
+}
+
 export interface JobPage {
   items: JobSummary[];
   total: number;

@@ -23,6 +23,10 @@ test("red flag: hover (và focus bàn phím) thấy trích dẫn nguyên văn t�
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   await flag.hover();
   await expect(page.getByRole("tooltip")).toContainText(QUOTE);
+  // Chờ fade-in xong, nếu không ảnh chụp tooltip bị mờ.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))),
+  );
   await page.screenshot({ path: "test-results/screens/job-detail-flag-tooltip-desktop-light.png" });
 
   // Không có chuột vẫn đọc được trích dẫn: flag nhận focus bằng Tab.

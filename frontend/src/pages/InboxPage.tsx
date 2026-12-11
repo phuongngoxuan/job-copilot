@@ -18,7 +18,12 @@ import {
 import { useInboxShortcuts } from "@/hooks/useInboxShortcuts";
 import { useJob, useJobs, useReanalyzeJobs, useSetJobStatus } from "@/hooks/useJobs";
 import { useShell } from "@/hooks/useShell";
-import type { InboxLocationState, JobStatus, JobSummary } from "@/types/job";
+import type {
+  InboxLocationState,
+  JobDetailLocationState,
+  JobStatus,
+  JobSummary,
+} from "@/types/job";
 
 // Nút nhỏ (32px) đủ cho chuột, nhưng trên mobile cần vùng chạm ≥ 40px.
 const TAP = "h-10 md:h-8";
@@ -131,7 +136,9 @@ export function InboxPage() {
       ignore: () => triageActive("ignored"),
       // ui-spec 4.2: click dòng → panel xem nhanh; Enter → trang chi tiết đầy đủ (T-017).
       open: () => {
-        if (activeId !== null && jobs.some((j) => j.id === activeId)) navigate(`/jobs/${activeId}`);
+        if (activeId === null || !jobs.some((j) => j.id === activeId)) return;
+        const state: JobDetailLocationState = { inboxSearch: location.search };
+        navigate(`/jobs/${activeId}`, { state });
       },
     },
     // Panel đang mở thì phím thuộc về panel (Esc đóng, Tab trong panel) — tránh J/K chạy ngầm.

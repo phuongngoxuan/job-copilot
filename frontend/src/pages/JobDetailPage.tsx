@@ -1,4 +1,5 @@
 import {
+  AlertCircle,
   ArrowLeft,
   Bookmark,
   ExternalLink,
@@ -7,8 +8,8 @@ import {
   RefreshCw,
   Undo2,
 } from "lucide-react";
-import type { ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, type ReactNode } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
 
 import { ApiError } from "@/api/http";
 import { EmptyState } from "@/components/EmptyState";
@@ -30,7 +31,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useJobDetailShortcuts } from "@/hooks/useJobDetailShortcuts";
 import { useJob, useReanalyzeJobs, useSetJobStatus } from "@/hooks/useJobs";
 import { formatFullDate, formatRelativeDate } from "@/lib/format";
-import type { JobDetail, JobStatus } from "@/types/job";
+import type { JobDetail, JobDetailLocationState, JobStatus } from "@/types/job";
 
 // Trang chi tiết JD đầy đủ (ui-spec 4.4). Panel ở Inbox là bản xem nhanh; trang này có link
 // riêng (gửi/bookmark được), JD gốc, điểm thành phần, và là nơi các task sau gắn thêm
@@ -38,6 +39,8 @@ import type { JobDetail, JobStatus } from "@/types/job";
 
 // Nút nhỏ (32px) đủ cho chuột, nhưng trên mobile cần vùng chạm ≥ 40px.
 const TAP = "h-10 md:h-8";
+// Cột trái nội dung, cột phải điểm (ui-spec 4.4). Dưới lg xếp dọc, điểm xuống cuối.
+const COLUMNS = "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]";
 
 const STATUS_LABELS: Record<JobStatus, string> = {
   new: "Mới",
@@ -61,47 +64,66 @@ function parseJobId(raw: string | undefined): number | null {
   return id > 0 ? id : null;
 }
 
-function LoadingDetail() {
+/** "← Inbox" quay về đúng bộ lọc lúc rời Inbox (nếu đến từ Inbox), không thì Inbox trơn. */
+function BackToInbox() {
+  const state = useLocation().state as JobDetailLocationState | null;
   return (
-    <div className="flex flex-col gap-6" aria-busy="true">
+    <Link
+      to={{ pathname: "/jobs", search: state?.inboxSearch ?? "" }}
+      className="flex w-fit items-center gap-1 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+      Inbox
+    </Link>
+  );
+}
+
+function LoadingDetail() {
+  // Cùng khung với trang thật (header, hàng nút, 2 cột) để khi dữ liệu về nội dung không nhảy.
+  return (
+    <div className={COLUMNS} aria-busy="true">
       <span className="sr-only">Đang tải JD…</span>
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-7 w-2/3 max-w-md" />
-        <Skeleton className="h-4 w-1/2 max-w-sm" />
-        <Skeleton className="h-4 w-1/3 max-w-xs" />
-      </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-7 w-2/3 max-w-md" />
+          <Skeleton className="h-4 w-1/2 max-w-sm" />
+          <Skeleton className="h-4 w-1/3 max-w-xs" />
+        </div>
+        <div className="flex gap-2">
+          <Skeleton className={`${TAP} w-20`} />
+          <Skeleton className={`${TAP} w-24`} />
+        </div>
         <div className="flex flex-col gap-3">
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-5/6" />
           <Skeleton className="h-4 w-4/6" />
         </div>
-        <Skeleton className="h-64 w-full rounded-xl" />
       </div>
+      <Skeleton className="h-64 w-full rounded-xl" />
     </div>
   );
 }
 
 function NotFound() {
   return (
-    <div className="flex flex-col gap-3">
-      <EmptyState
-        icon={FileQuestion}
-        title="Không tìm thấy JD"
-        description="JD này có thể đã bị xoá, hoặc đường dẫn không đúng."
-      />
-      {/* Link thật (không phải onAction của EmptyState) để mở được trong tab mới. */}
-      <Button variant="outline" className="self-center" asChild>
-        <Link to="/jobs">
-          <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" />
-          Về Inbox
-        </Link>
-      </Button>
-    </div>
+    <EmptyState
+      icon={FileQuestion}
+      title="Không tìm thấy JD"
+      description="JD này có thể đã bị xoá, hoặc đường dẫn không đúng."
+      action={
+        // Link thật (không phải onAction) để mở được trong tab mới.
+        <Button variant="outline" asChild>
+          <Link to="/jobs">
+            <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            Về Inbox
+          </Link>
+        </Button>
+      }
+    />
   );
 }
 
-function DetailView({ job }: { job: JobDetail }) {
+function StatusButtons({ job }: { job: JobDetail }) {
   const setStatus = useSetJobStatus();
   const reanalyze = useReanalyzeJobs();
   const busy = setStatus.isPending || reanalyze.isPending;
@@ -113,6 +135,72 @@ function DetailView({ job }: { job: JobDetail }) {
   };
   useJobDetailShortcuts({ save: () => change("saved"), ignore: () => change("ignored") }, true);
 
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Trạng thái JD">
+      <Button
+        size="sm"
+        className={TAP}
+        disabled={busy || job.status === "saved"}
+        aria-keyshortcuts="S"
+        title="Lưu (S)"
+        onClick={() => change("saved")}
+      >
+        <Bookmark className="mr-1.5 h-4 w-4" aria-hidden="true" />
+        {job.status === "saved" ? "Đã lưu" : "Lưu"}
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        className={TAP}
+        disabled={busy || job.status === "ignored"}
+        aria-keyshortcuts="X"
+        title="Bỏ qua (X)"
+        onClick={() => change("ignored")}
+      >
+        <EyeOff className="mr-1.5 h-4 w-4" aria-hidden="true" />
+        {job.status === "ignored" ? "Đã bỏ qua" : "Bỏ qua"}
+      </Button>
+      {job.status !== "new" ? (
+        <Button size="sm" variant="ghost" className={TAP} disabled={busy} onClick={() => change("new")}>
+          <Undo2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          Về Mới
+        </Button>
+      ) : null}
+      {job.ingest_status === "failed" ? (
+        <Button
+          size="sm"
+          variant="outline"
+          className={TAP}
+          disabled={busy}
+          onClick={() => reanalyze.mutate([job.id])}
+        >
+          <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          {reanalyze.isPending ? "Đang phân tích…" : "Phân tích lại"}
+        </Button>
+      ) : null}
+      {job.source_url ? (
+        <Button size="sm" variant="ghost" className={TAP} asChild>
+          <a href={job.source_url} target="_blank" rel="noopener noreferrer">
+            <ExternalLink className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            Trang gốc
+          </a>
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+function DetailView({ job }: { job: JobDetail }) {
+  const title = jobTitle(job);
+  useEffect(() => {
+    // Tên JD trên tab trình duyệt: phân biệt được khi mở nhiều JD / bookmark.
+    const previous = document.title;
+    document.title = `${title} · Job Copilot`;
+    return () => {
+      document.title = previous;
+    };
+  }, [title]);
+
   const meta = [
     job.company,
     job.location,
@@ -120,102 +208,40 @@ function DetailView({ job }: { job: JobDetail }) {
     labelOf(LEVEL_LABELS, job.level),
   ].filter((part) => part && part !== "—");
   const addedAt = job.posted_at ?? job.created_at;
+  const hasFlags = (job.green_flags?.length ?? 0) > 0 || (job.red_flags?.length ?? 0) > 0;
 
   return (
-    <div className="flex flex-col gap-6">
-      <Link
-        to="/jobs"
-        className="flex w-fit items-center gap-1 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Inbox
-      </Link>
-
-      <header className="flex items-start gap-4">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h2 className="text-2xl font-semibold leading-tight">{jobTitle(job)}</h2>
-          {meta.length > 0 ? (
-            <p className="text-sm text-muted-foreground">{meta.join(" · ")}</p>
-          ) : null}
-          <p className="text-sm tabular-nums">
-            <span className="font-medium">
-              <JobSalary job={job} />
-            </span>
-            <span className="text-muted-foreground">
-              {" · "}
-              <span title={formatFullDate(addedAt)}>
-                {job.posted_at ? "Đăng" : "Thêm"} {formatRelativeDate(addedAt)}
-              </span>
-              {" · "}
-              {labelOf(SOURCE_LABELS, job.source)}
-            </span>
-          </p>
-        </div>
-        {/* Desktop: điểm lớn nằm ở cột phải (ScoreCard). Mobile: cột phải xuống cuối trang,
-            nên hiện badge ngay cạnh tiêu đề để vẫn "thấy điểm trước". */}
-        <ScoreBadge score={job.final_score} className="h-10 min-w-12 text-lg lg:hidden" />
-      </header>
-
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Trạng thái JD">
-        <Button
-          size="sm"
-          className={TAP}
-          disabled={busy || job.status === "saved"}
-          aria-keyshortcuts="S"
-          title="Lưu (S)"
-          onClick={() => change("saved")}
-        >
-          <Bookmark className="mr-1.5 h-4 w-4" aria-hidden="true" />
-          {job.status === "saved" ? "Đã lưu" : "Lưu"}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          className={TAP}
-          disabled={busy || job.status === "ignored"}
-          aria-keyshortcuts="X"
-          title="Bỏ qua (X)"
-          onClick={() => change("ignored")}
-        >
-          <EyeOff className="mr-1.5 h-4 w-4" aria-hidden="true" />
-          {job.status === "ignored" ? "Đã bỏ qua" : "Bỏ qua"}
-        </Button>
-        {job.status !== "new" ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            className={TAP}
-            disabled={busy}
-            onClick={() => change("new")}
-          >
-            <Undo2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            Về Mới
-          </Button>
-        ) : null}
-        {job.ingest_status === "failed" ? (
-          <Button
-            size="sm"
-            variant="outline"
-            className={TAP}
-            disabled={busy}
-            onClick={() => reanalyze.mutate([job.id])}
-          >
-            <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            {reanalyze.isPending ? "Đang phân tích…" : "Phân tích lại"}
-          </Button>
-        ) : null}
-        {job.source_url ? (
-          <Button size="sm" variant="ghost" className={TAP} asChild>
-            <a href={job.source_url} target="_blank" rel="noopener noreferrer">
-              <ExternalLink className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Trang gốc
-            </a>
-          </Button>
-        ) : null}
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+    <div className="flex flex-col gap-4">
+      <BackToInbox />
+      <div className={COLUMNS}>
         <div className="flex min-w-0 flex-col gap-6">
+          <header className="flex items-start gap-4">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <h2 className="text-2xl font-semibold leading-tight">{title}</h2>
+              {meta.length > 0 ? (
+                <p className="text-sm text-muted-foreground">{meta.join(" · ")}</p>
+              ) : null}
+              <p className="text-sm tabular-nums">
+                <span className="font-medium">
+                  <JobSalary job={job} />
+                </span>
+                <span className="text-muted-foreground">
+                  {" · "}
+                  <span title={formatFullDate(addedAt)}>
+                    {job.posted_at ? "Đăng" : "Thêm"} {formatRelativeDate(addedAt)}
+                  </span>
+                  {" · "}
+                  {labelOf(SOURCE_LABELS, job.source)}
+                </span>
+              </p>
+            </div>
+            {/* Desktop: điểm lớn ở cột phải (ScoreCard). Dưới lg cột phải xuống cuối trang,
+                nên hiện badge ngay cạnh tiêu đề để vẫn "thấy điểm trước". */}
+            <ScoreBadge score={job.final_score} className="h-10 min-w-12 text-lg lg:hidden" />
+          </header>
+
+          <StatusButtons job={job} />
+
           {job.ingest_status === "failed" ? (
             <p className="rounded-md border border-warning/30 bg-warning/10 p-3 text-sm">
               AI chưa phân tích được JD này. Bấm “Phân tích lại” để thử lần nữa.
@@ -237,7 +263,7 @@ function DetailView({ job }: { job: JobDetail }) {
             </Section>
           ) : null}
 
-          {(job.green_flags?.length ?? 0) > 0 || (job.red_flags?.length ?? 0) > 0 ? (
+          {hasFlags ? (
             <div className="grid gap-6 sm:grid-cols-2">
               {job.green_flags && job.green_flags.length > 0 ? (
                 <Section title="Green flags">
@@ -255,7 +281,7 @@ function DetailView({ job }: { job: JobDetail }) {
           <RawJobText text={job.raw_text} />
         </div>
 
-        <aside className="flex flex-col gap-4" aria-label="Điểm và trạng thái">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-0" aria-label="Điểm và trạng thái">
           <ScoreCard score={job.final_score} />
           <section className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
             <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -266,7 +292,10 @@ function DetailView({ job }: { job: JobDetail }) {
             <ol className="flex flex-col gap-1.5 text-sm">
               <li className="flex justify-between gap-2">
                 <span>Thêm vào Inbox</span>
-                <span className="text-muted-foreground tabular-nums" title={formatFullDate(job.created_at)}>
+                <span
+                  className="text-muted-foreground tabular-nums"
+                  title={formatFullDate(job.created_at)}
+                >
                   {formatRelativeDate(job.created_at)}
                 </span>
               </li>
@@ -296,10 +325,12 @@ export function JobDetailPage() {
         role="alert"
         className="flex flex-col items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-6 py-12 text-center"
       >
+        <AlertCircle className="h-10 w-10 text-destructive" aria-hidden="true" />
         <p className="font-medium">Không tải được JD</p>
         <p className="text-sm text-muted-foreground">
           Máy chủ gặp lỗi hoặc mất kết nối. Thử lại sau ít phút.
         </p>
+        {/* Thông báo gốc của backend có thể rất kỹ thuật → giấu sau "Chi tiết" để vẫn debug được. */}
         <details className="text-xs text-muted-foreground">
           <summary className="cursor-pointer">Chi tiết</summary>
           {query.error.message}

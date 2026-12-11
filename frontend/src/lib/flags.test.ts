@@ -33,6 +33,13 @@ describe("splitFlagQuotes", () => {
     });
   });
 
+  it("trích dẫn nằm giữa câu → giữ nguyên câu làm nhãn (không cắt mất ý), vẫn có trích dẫn", () => {
+    expect(splitFlagQuotes('JD ghi "lương thoả thuận" nên không rõ mức lương')).toEqual({
+      label: 'JD ghi "lương thoả thuận" nên không rõ mức lương',
+      quotes: ["lương thoả thuận"],
+    });
+  });
+
   it("cả câu chỉ là trích dẫn → nhãn chính là trích dẫn, không để trống", () => {
     expect(splitFlagQuotes('"làm việc cả thứ 7"')).toEqual({
       label: "làm việc cả thứ 7",

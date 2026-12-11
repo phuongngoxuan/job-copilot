@@ -1,6 +1,6 @@
 import { Bookmark, ExternalLink, EyeOff, Maximize2, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import { JobSalary } from "@/components/inbox/JobSalary";
 import { jobTitle, labelOf, LEVEL_LABELS, WORK_MODE_LABELS } from "@/components/inbox/labels";
@@ -10,7 +10,7 @@ import { FlagList } from "@/components/job-detail/FlagList";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { formatFullDate, scoreBand } from "@/lib/format";
-import type { JobStatus, JobSummary } from "@/types/job";
+import type { JobDetailLocationState, JobStatus, JobSummary } from "@/types/job";
 
 interface Props {
   job: JobSummary | null;
@@ -32,6 +32,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 // Panel chi tiết bên phải (ui-spec 4.2: Sheet 560px) — xem nhanh mà không rời Inbox.
 // Trang chi tiết đầy đủ (JD gốc, điểm thành phần) ở /jobs/:id — nút "Xem đầy đủ".
 export function JobPanel({ job, onClose, onSetStatus, onReanalyze, busy }: Props) {
+  const location = useLocation();
   return (
     <Sheet open={job !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent
@@ -102,7 +103,10 @@ export function JobPanel({ job, onClose, onSetStatus, onReanalyze, busy }: Props
                 </Button>
               ) : null}
               <Button size="sm" variant="ghost" asChild>
-                <Link to={`/jobs/${job.id}`}>
+                <Link
+                  to={`/jobs/${job.id}`}
+                  state={{ inboxSearch: location.search } satisfies JobDetailLocationState}
+                >
                   <Maximize2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   Xem đầy đủ
                 </Link>

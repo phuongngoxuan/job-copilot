@@ -52,6 +52,20 @@ test("J/K di chuyển dòng, Enter mở trang chi tiết đầy đủ", async ({
   await expect(page.getByRole("heading", { name: "Backend Engineer (Python)" })).toBeVisible();
 });
 
+test("từ Inbox đã lọc mở chi tiết, link ← Inbox quay về đúng bộ lọc", async ({ page }) => {
+  await mockJobsApi(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/jobs?skill=kafka");
+  await waitForRows(page);
+
+  await page.keyboard.press("j");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/jobs\/1$/);
+  // Trong <main>: sidebar cũng có link tên "Inbox" (link trơn /jobs).
+  await page.getByRole("main").getByRole("link", { name: "Inbox", exact: true }).click();
+  await expect(page).toHaveURL(/\/jobs\?skill=kafka$/);
+});
+
 test("click dòng mở panel chi tiết, S lưu", async ({ page }) => {
   await mockJobsApi(page);
   await page.setViewportSize({ width: 1280, height: 800 });

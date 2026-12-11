@@ -41,11 +41,10 @@ export function ScoreCard({ score }: { score: number | null }) {
             </div>
           ))}
         </dl>
-        {score === null ? (
-          <p className="text-xs text-muted-foreground">
-            Chưa chấm điểm: cần Profile và bộ chấm điểm (sắp có).
-          </p>
-        ) : null}
+        {/* Luôn hiện: kể cả khi đã có điểm tổng, 6 dòng "—" cần lời giải thích. */}
+        <p className="text-xs text-muted-foreground">
+          Điểm thành phần sẽ có khi bộ chấm điểm theo Profile hoàn thành.
+        </p>
       </section>
     </div>
   );
