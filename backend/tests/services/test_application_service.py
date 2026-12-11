@@ -1,20 +1,23 @@
 """Unit tests for application_service (T-024): tracker CRUD, status history, funnel."""
 
-from datetime import date
+from datetime import UTC, date, datetime
+from typing import get_args
 
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import ApplicationEvent, Job
-from app.schemas.application import ApplicationCreate, ApplicationUpdate
+from app.db.models import APPLICATION_STATUSES, Application, ApplicationEvent, Job
+from app.schemas.application import ApplicationCreate, ApplicationStatus, ApplicationUpdate
 from app.services import application_service
 from app.services.application_service import (
     ApplicationExistsError,
     ApplicationNotFoundError,
 )
 from app.services.job_service import JobNotFoundError
+
+OLD = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 async def _job(session: AsyncSession, n: int = 1) -> int:
@@ -98,15 +101,36 @@ async def test_update_without_status_change_writes_no_event(db_session: AsyncSes
     assert await _event_count(db_session, app_id) == 1
 
 
-async def test_status_change_updates_status_changed_at(db_session: AsyncSession) -> None:
+async def _age_status(session: AsyncSession, app_id: int) -> None:
+    # now() is the transaction start time and each test is one transaction, so "it changed" is
+    # only observable from a timestamp set in the past by hand.
+    await session.execute(update(Application).where(Application.id == app_id).values(status_changed_at=OLD))
+
+
+async def test_editing_notes_keeps_days_in_status(db_session: AsyncSession) -> None:
     app_id = await _app(db_session)
-    before = (await application_service.get_application(db_session, app_id)).status_changed_at
+    await _age_status(db_session, app_id)
+
+    await application_service.update_application(db_session, app_id, ApplicationUpdate(notes="Đã gọi HR"))
+    detail = await application_service.get_application(db_session, app_id)
+
+    assert detail.status_changed_at == OLD
+
+
+async def test_status_change_resets_days_in_status(db_session: AsyncSession) -> None:
+    app_id = await _app(db_session)
+    await _age_status(db_session, app_id)
 
     await _move(db_session, app_id, "applied")
-    after = (await application_service.get_application(db_session, app_id)).status_changed_at
+    detail = await application_service.get_application(db_session, app_id)
 
-    # now() is the transaction start time and the test runs in one transaction, so equal is ok.
-    assert after >= before
+    assert detail.status_changed_at > OLD
+
+
+def test_status_lists_in_schema_and_db_match() -> None:
+    # Two lists (Pydantic Literal for 422s, tuple for the DB CHECK): a status added to only one
+    # would make valid requests fail with a 500, or the DB accept what the API never returns.
+    assert get_args(ApplicationStatus) == APPLICATION_STATUSES
 
 
 async def test_moving_to_applied_sets_applied_at_today_when_empty(db_session: AsyncSession) -> None:
@@ -127,6 +151,18 @@ async def test_explicit_applied_at_is_kept(db_session: AsyncSession) -> None:
     detail = await application_service.get_application(db_session, app_id)
 
     assert detail.applied_at == date(2026, 12, 1)
+
+
+async def test_explicit_null_applied_at_wins_over_automatic_date(db_session: AsyncSession) -> None:
+    app_id = await _app(db_session)
+
+    await application_service.update_application(
+        db_session, app_id, ApplicationUpdate.model_validate({"status": "applied", "applied_at": None})
+    )
+    detail = await application_service.get_application(db_session, app_id)
+
+    assert detail.status == "applied"
+    assert detail.applied_at is None
 
 
 async def test_patch_can_clear_a_field_with_null(db_session: AsyncSession) -> None:

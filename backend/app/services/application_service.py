@@ -100,14 +100,18 @@ async def update_application(
     session: AsyncSession, application_id: int, data: ApplicationUpdate
 ) -> ApplicationDetail:
     """Change only the fields that were sent. A real status change records one event."""
-    application = await _load(session, application_id)
+    # Row lock until commit: two quick drags of the same card would otherwise both read the
+    # old status and record two events with the same from_status, corrupting the history.
+    application = await _load(session, application_id, for_update=True)
+    # status is never None here when sent — ApplicationUpdate rejects an explicit null.
+    if data.status is not None and data.status != application.status:
+        _set_status(application, data.status)
+    # After the status change on purpose: an applied_at sent in the same request (even null)
+    # wins over the automatic "today" that _set_status fills in.
     sent = data.model_fields_set
     for field in ("applied_at", "next_step", "next_date", "notes"):
         if field in sent:
             setattr(application, field, getattr(data, field))
-    # status is never None here when sent — ApplicationUpdate rejects an explicit null.
-    if data.status is not None and data.status != application.status:
-        _set_status(application, data.status)
     await session.commit()
     return ApplicationDetail.model_validate(await _load(session, application_id))
 
@@ -179,7 +183,7 @@ async def _find_id_by_job(session: AsyncSession, job_id: int) -> int | None:
     return await session.scalar(select(Application.id).where(Application.job_id == job_id))
 
 
-async def _load(session: AsyncSession, application_id: int) -> Application:
+async def _load(session: AsyncSession, application_id: int, *, for_update: bool = False) -> Application:
     """The application with its JD and history eager-loaded (relationships are lazy="raise").
 
     populate_existing: values the DB computed on the last write (now() timestamps) replace
@@ -191,6 +195,8 @@ async def _load(session: AsyncSession, application_id: int) -> Application:
         .options(selectinload(Application.job), selectinload(Application.events))
         .execution_options(populate_existing=True)
     )
+    if for_update:
+        stmt = stmt.with_for_update()
     application = await session.scalar(stmt)
     if application is None:
         raise ApplicationNotFoundError(application_id)
