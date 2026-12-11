@@ -211,9 +211,9 @@
   - [x] `GET /api/profile/skill-options` trả danh sách kỹ năng chuẩn cho autocomplete
 
 ### T-020b · UI Cài đặt — phần Profile
-- **Status:** doing · **Owner:** agent · **Deps:** T-020a · **Size:** M
+- **Status:** review (PR #18) · **Owner:** agent · **Deps:** T-020a · **Size:** M
 - **Làm:** ui-spec 4.12 phần Profile, dùng API của T-020a.
-- **Acceptance:** [ ] Form lưu/đọc được, lỗi validate hiển thị · [ ] `ui-reviewer` APPROVE
+- **Acceptance:** [x] Form lưu/đọc được, lỗi validate hiển thị · [x] `ui-reviewer` APPROVE
 
 ### T-021 · Chấm điểm rule-based — **BẠN TỰ VIẾT**
 - **Status:** todo · **Owner:** human · **Deps:** T-020 · **Size:** M
