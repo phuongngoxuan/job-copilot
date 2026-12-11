@@ -43,7 +43,7 @@ export function SettingsPage() {
     content = (
       <div
         role="alert"
-        className="flex flex-col items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-6 py-12 text-center"
+        className="flex flex-col items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-6 py-12 text-center"
       >
         <AlertCircle className="h-10 w-10 text-destructive" aria-hidden="true" />
         <p className="font-medium">Không tải được hồ sơ</p>
@@ -54,7 +54,7 @@ export function SettingsPage() {
           <summary className="cursor-pointer">Chi tiết</summary>
           {query.error.message}
         </details>
-        <Button variant="outline" onClick={() => void query.refetch()}>
+        <Button variant="outline" className="h-10 md:h-9" onClick={() => void query.refetch()}>
           <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
           Thử lại
         </Button>

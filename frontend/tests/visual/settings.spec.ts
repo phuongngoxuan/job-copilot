@@ -36,8 +36,9 @@ test("sửa rồi lưu: PUT gửi toàn bộ hồ sơ, form hiện bản server 
   await page.getByLabel("Lương mong muốn tối thiểu").fill("40");
   await page.getByLabel("Thêm kỹ năng").fill("FastAPI");
   await page.getByLabel("Thêm kỹ năng").press("Enter");
-  await page.getByLabel("Thêm địa điểm").fill("Đà Nẵng");
-  await page.getByLabel("Thêm địa điểm").press("Enter");
+  const location = page.getByRole("textbox", { name: "Địa điểm" });
+  await location.fill("Đà Nẵng");
+  await location.press("Enter");
   await page.getByRole("button", { name: "Xoá Remote" }).click();
 
   const put = page.waitForRequest((r) => r.method() === "PUT" && r.url().endsWith("/api/profile"));
@@ -86,6 +87,7 @@ test("chưa có hồ sơ → gợi ý bắt đầu, form trống", async ({ page
   await waitForForm(page);
   await expect(page.getByText("Chưa có hồ sơ")).toBeVisible();
   await expect(page.getByLabel("Lương mong muốn tối thiểu")).toHaveValue("");
+  await page.screenshot({ path: "test-results/screens/settings-empty-desktop-light.png" });
 });
 
 test("lỗi tải hồ sơ → Thử lại", async ({ page }) => {

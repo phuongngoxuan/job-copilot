@@ -150,30 +150,22 @@ export function ProfileForm({ profile }: { profile: Profile }) {
             </p>
           </Field>
           <TagInput
-            label="Vị trí mục tiêu"
-            inputLabel="Thêm vị trí mục tiêu"
-            placeholder="vd. Backend Engineer"
+            label="Vị trí mục tiêu"            placeholder="vd. Backend Engineer"
             {...tagProps("target_roles")}
           />
           <TagInput
-            label="Địa điểm"
-            inputLabel="Thêm địa điểm"
-            placeholder="vd. Hà Nội, Remote"
+            label="Địa điểm"            placeholder="vd. Hà Nội, Remote"
             {...tagProps("preferred_locations")}
           />
           <TagInput
-            label="Loại công ty"
-            inputLabel="Thêm loại công ty"
-            placeholder="product, outsource, startup, bank"
+            label="Loại công ty"            placeholder="product, outsource, startup, bank"
             suggestions={COMPANY_TYPES}
             {...tagProps("preferred_company_types")}
           />
         </div>
 
         <TagInput
-          label="Dealbreakers"
-          inputLabel="Thêm dealbreaker"
-          placeholder="vd. OT cuối tuần, onsite 100%"
+          label="Dealbreakers"          placeholder="vd. OT cuối tuần, onsite 100%"
           {...tagProps("dealbreakers")}
         />
 

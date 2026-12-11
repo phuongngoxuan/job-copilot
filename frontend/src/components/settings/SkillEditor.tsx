@@ -40,8 +40,12 @@ function LevelSelect({
 }) {
   return (
     <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
-      <SelectTrigger aria-label={label} className={cn(CONTROL_H, "w-40 shrink-0")}>
-        <SelectValue />
+      {/* Mobile chỉ hiện số mức để chừa chỗ cho tên kỹ năng (375px); danh sách mở ra vẫn có nhãn đầy đủ. */}
+      <SelectTrigger aria-label={label} className={cn(CONTROL_H, "w-20 shrink-0 md:w-40")}>
+        <SelectValue>
+          {value}
+          <span className="hidden md:inline"> · {LEVEL_LABELS[value]}</span>
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {LEVELS.map((level) => (
