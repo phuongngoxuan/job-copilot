@@ -54,8 +54,12 @@ export interface JobIngestResult {
 /** Đúng một trong hai: text dán vào hoặc URL để backend tự tải. */
 export type JobCreateInput = { text: string } | { url: string };
 
-/** router state khi điều hướng tới /jobs để mở sẵn panel một JD (từ dialog Thêm JD). */
+/**
+ * router state khi điều hướng tới /jobs để mở sẵn panel một JD (từ dialog Thêm JD).
+ * `openJob` (nếu có) chỉ để hiện ngay trong lúc Inbox tải bản mới nhất theo id.
+ */
 export interface InboxLocationState {
+  openJobId?: number;
   openJob?: JobSummary;
 }
 

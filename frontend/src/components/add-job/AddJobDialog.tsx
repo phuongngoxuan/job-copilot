@@ -29,6 +29,8 @@ import type { InboxLocationState, JobSummary } from "@/types/job";
 // Dialog Thêm JD (ui-spec 4.3). Tab Ảnh để disabled "sắp có" (T-044).
 
 type TabValue = AddJobSource | "image";
+const TAB_VALUES: readonly string[] = ["text", "url", "image"] satisfies TabValue[];
+const isTabValue = (value: string): value is TabValue => TAB_VALUES.includes(value);
 
 // Backend trả 413 khi > 30k ký tự (T-013) → chặn sớm ở client cho khỏi chờ.
 const MAX_TEXT = 30_000;
@@ -112,9 +114,10 @@ export function AddJobDialog({ open, onOpenChange }: Props) {
   const canSubmit =
     !create.isPending && (source === "text" ? text.trim() !== "" && !tooLong : url.trim() !== "");
 
-  const goToJob = (job: JobSummary) => {
+  // `preview` chỉ để panel hiện ngay; Inbox tự tải bản mới nhất theo id.
+  const goToJob = (id: number, preview?: JobSummary) => {
     onOpenChange(false);
-    const state: InboxLocationState = { openJob: job };
+    const state: InboxLocationState = { openJobId: id, openJob: preview };
     navigate("/jobs", { state });
   };
 
@@ -128,7 +131,8 @@ export function AddJobDialog({ open, onOpenChange }: Props) {
   };
 
   const changeTab = (next: string) => {
-    setTab(next as TabValue);
+    if (!isTabValue(next)) return;
+    setTab(next);
     setError(null);
     setUrlProblem(null);
   };
@@ -157,19 +161,26 @@ export function AddJobDialog({ open, onOpenChange }: Props) {
         setText("");
         setUrl("");
         const stillOpen = openRef.current;
-        const action = stillOpen ? undefined : { label: "Xem", onClick: () => goToJob(job) };
+        const action = stillOpen
+          ? undefined
+          : { label: "Xem", onClick: () => goToJob(job.id, job) };
         if (message) {
           // 202: JD đã lưu nhưng AI lỗi → vẫn mở JD, panel có nút "Phân tích lại".
           toast.warning("Đã lưu JD nhưng AI chưa phân tích được", { description: message, action });
         } else {
           toast.success("Đã thêm JD", { action });
         }
-        if (stillOpen) goToJob(job);
+        if (stillOpen) goToJob(job.id, job);
       },
       onError: (err) => {
         const view = describeAddJobError(err, source);
         if (openRef.current) setError(view);
-        else toast.error(view.kind === "duplicate" ? "JD này đã có trong Inbox" : view.message);
+        else if (view.kind === "duplicate") {
+          const existingId = view.existingId;
+          toast.error("JD này đã có trong Inbox", {
+            action: { label: "Mở", onClick: () => goToJob(existingId) },
+          });
+        } else toast.error(view.message);
       },
     });
   };
@@ -180,24 +191,24 @@ export function AddJobDialog({ open, onOpenChange }: Props) {
 
   let errorBox = null;
   if (error?.kind === "duplicate") {
+    const existingId = error.existingId;
+    // Ngày thêm chỉ là thông tin phụ: tải lỗi vẫn cho mở JD cũ (Inbox tự tải lại theo id).
+    let when = "";
+    if (existing.data) when = ` (đã thêm ${formatFullDate(existing.data.created_at)})`;
+    else if (existing.isPending) when = " (đang tải ngày thêm…)";
     errorBox = (
       <ErrorBox>
-        <p>
-          JD này đã có
-          {existing.data ? ` (đã thêm ${formatFullDate(existing.data.created_at)})` : ""}.
-        </p>
-        {existing.data ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-10 md:h-8"
-            onClick={() => existing.data && goToJob(existing.data)}
-          >
-            <ExternalLink className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            Mở JD cũ
-          </Button>
-        ) : null}
+        <p>JD này đã có{when}.</p>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-10 md:h-8"
+          onClick={() => goToJob(existingId, existing.data)}
+        >
+          <ExternalLink className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          Mở JD cũ
+        </Button>
       </ErrorBox>
     );
   } else if (error?.kind === "url") {

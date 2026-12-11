@@ -40,6 +40,22 @@ describe("describeAddJobError", () => {
     expect(described.kind === "other" && described.message).toMatch(/quá dài/);
   });
 
+  it("4xx khác có detail chuỗi → hiện đúng lý do của backend, không đổ cho máy chủ", () => {
+    const error = new ApiError(422, "send exactly one of 'text' or 'url'", {
+      detail: "send exactly one of 'text' or 'url'",
+    });
+    expect(describeAddJobError(error, "text")).toEqual({
+      kind: "other",
+      message: "send exactly one of 'text' or 'url'",
+    });
+  });
+
+  it("4xx không có detail chuỗi → thông báo chung", () => {
+    const error = new ApiError(422, "Lỗi máy chủ (422)", { detail: [{ msg: "x" }] });
+    const described = describeAddJobError(error, "text");
+    expect(described.kind === "other" && described.message).toMatch(/Không thêm được JD/);
+  });
+
   it("lỗi mạng/500 → thông báo chung", () => {
     const described = describeAddJobError(new TypeError("Failed to fetch"), "text");
     expect(described.kind === "other" && described.message).toMatch(/Không thêm được JD/);

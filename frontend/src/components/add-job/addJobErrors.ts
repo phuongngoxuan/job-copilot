@@ -20,6 +20,15 @@ function existingIdOf(body: unknown): number | null {
   return null;
 }
 
+/** `detail` khi là chuỗi; lỗi validate của FastAPI có `detail` là mảng → null. */
+function stringDetailOf(body: unknown): string | null {
+  if (body && typeof body === "object" && "detail" in body) {
+    const { detail } = body as { detail: unknown };
+    if (typeof detail === "string") return detail;
+  }
+  return null;
+}
+
 export function describeAddJobError(error: unknown, source: AddJobSource): AddJobErrorView {
   if (error instanceof ApiError) {
     if (error.status === 409) {
@@ -32,14 +41,15 @@ export function describeAddJobError(error: unknown, source: AddJobSource): AddJo
         message: "JD quá dài (tối đa 30.000 ký tự). Hãy bỏ bớt phần không liên quan.",
       };
     }
+    const detail = stringDetailOf(error.body);
     if (error.status === 422 && source === "url") {
       // Lỗi tải trang (FetchError) có detail tiếng Việt viết sẵn cho người dùng → giữ nguyên.
-      // Lỗi validate của FastAPI có detail là mảng → apiRequest đã thay bằng "Lỗi máy chủ (422)".
-      const detail: unknown =
-        typeof error.body === "object" && error.body !== null
-          ? (error.body as { detail?: unknown }).detail
-          : null;
-      return { kind: "url", message: typeof detail === "string" ? detail : PASTE_HINT };
+      return { kind: "url", message: detail ?? PASTE_HINT };
+    }
+    // Lỗi 4xx khác có detail chuỗi (vd. 409 thiếu existing_id) là lỗi của dữ liệu gửi lên, không
+    // phải "máy chủ hỏng" → hiện đúng lý do.
+    if (error.status < 500 && detail !== null) {
+      return { kind: "other", message: detail };
     }
   }
   return {
