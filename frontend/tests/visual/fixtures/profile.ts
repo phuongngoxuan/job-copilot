@@ -17,7 +17,7 @@ export const SAMPLE_PROFILE: Profile = {
   target_roles: ["Backend Engineer", "AI Engineer"],
   salary_expect_min: 35,
   preferred_locations: ["Hà Nội", "Remote"],
-  preferred_company_types: ["Product"],
+  preferred_company_types: ["product"],
   dealbreakers: ["OT cuối tuần"],
   updated_at: "2026-12-10T08:00:00Z",
 };

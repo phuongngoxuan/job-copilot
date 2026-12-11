@@ -1,0 +1,101 @@
+import { X } from "lucide-react";
+import { useId, useState, type KeyboardEvent } from "react";
+
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { addTag } from "@/lib/profileForm";
+import { cn, INVALID_FIELD } from "@/lib/utils";
+
+interface Props {
+  label: string;
+  /** aria-label của ô nhập, vd. "Thêm địa điểm". */
+  inputLabel: string;
+  values: string[];
+  onChange: (values: string[]) => void;
+  placeholder?: string;
+  suggestions?: string[];
+  error?: string;
+}
+
+// Danh sách chuỗi ngắn dạng tag (địa điểm, dealbreakers…). Enter hoặc dấu phẩy để thêm.
+export function TagInput({
+  label,
+  inputLabel,
+  values,
+  onChange,
+  placeholder,
+  suggestions,
+  error,
+}: Props) {
+  const id = useId();
+  const [text, setText] = useState("");
+
+  const commit = () => {
+    if (text.trim() === "") return;
+    onChange(addTag(values, text));
+    setText("");
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // Enter trong form sẽ submit cả hồ sơ → chặn, coi Enter là "thêm tag".
+    if (event.key === "Enter" || event.key === ",") {
+      event.preventDefault();
+      commit();
+    } else if (event.key === "Backspace" && text === "" && values.length > 0) {
+      onChange(values.slice(0, -1));
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </label>
+      {values.length > 0 ? (
+        <ul className="flex flex-wrap gap-1.5" aria-label={label}>
+          {values.map((value) => (
+            <li key={value}>
+              <Badge variant="secondary" className="gap-1 py-0.5 pr-0.5 font-normal">
+                {value}
+                <button
+                  type="button"
+                  aria-label={`Xoá ${value}`}
+                  onClick={() => onChange(values.filter((v) => v !== value))}
+                  className="flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Input
+        id={id}
+        aria-label={inputLabel}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={onKeyDown}
+        // Gõ xong rồi bấm Lưu luôn (không Enter) vẫn không mất chữ đang gõ.
+        onBlur={commit}
+        placeholder={placeholder}
+        list={suggestions ? `${id}-options` : undefined}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={cn("h-10 md:h-9", INVALID_FIELD)}
+      />
+      {suggestions ? (
+        <datalist id={`${id}-options`}>
+          {suggestions.map((option) => (
+            <option key={option} value={option} />
+          ))}
+        </datalist>
+      ) : null}
+      {error ? (
+        <p id={`${id}-error`} className="text-xs text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

@@ -98,3 +98,17 @@ test("settings 1280/375 × light/dark", async ({ page }) => {
   await open(page);
   await snap(page, "settings", { ready: waitForForm });
 });
+
+test("cuối form (CV, dealbreakers) + thanh lưu dính đáy sát mép", async ({ page }) => {
+  await open(page);
+  await waitForForm(page);
+  // Chưa cuộn = thanh đang "dính": nút Lưu chỉ cách đáy đúng padding p-4 (16px) của thanh,
+  // không có thêm khe 24px của <main> để nội dung lọt qua bên dưới.
+  const bar = await page.getByRole("button", { name: "Lưu hồ sơ" }).boundingBox();
+  const viewport = page.viewportSize();
+  expect(bar && viewport && viewport.height - (bar.y + bar.height)).toBeLessThanOrEqual(17);
+
+  // <main> cuộn bên trong nên ảnh fullPage chỉ thấy phần đầu → cuộn main rồi chụp riêng.
+  await page.locator("main").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await page.screenshot({ path: "test-results/screens/settings-bottom-desktop-light.png" });
+});
