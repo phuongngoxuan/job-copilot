@@ -28,8 +28,9 @@ import type { Profile } from "@/types/profile";
 // Giá trị company_type mà bước trích xuất JD dùng (prompts/extract_jd_v1.md) — chọn đúng
 // các giá trị này thì chấm điểm (T-021) so khớp trực tiếp được.
 const COMPANY_TYPES = ["product", "outsource", "startup", "bank"];
-function Field({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={`flex flex-col gap-1.5 ${className ?? ""}`}>{children}</div>;
+
+function Field({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col gap-1.5">{children}</div>;
 }
 
 export function ProfileForm({ profile }: { profile: Profile }) {
@@ -54,6 +55,8 @@ export function ProfileForm({ profile }: { profile: Profile }) {
   const tagProps = (field: TagField) => ({
     values: draft[field],
     onChange: (values: string[]) => update(field, values),
+    text: draft.tagText[field],
+    onTextChange: (text: string) => setDraft((prev) => ({ ...prev, tagText: { ...prev.tagText, [field]: text } })),
     error: errors[field],
   });
 
@@ -109,6 +112,8 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         <SkillEditor
           skills={draft.skills}
           onChange={(skills) => update("skills", skills)}
+          pending={draft.newSkill}
+          onPendingChange={(newSkill) => setDraft((prev) => ({ ...prev, newSkill }))}
           options={skillOptions.data ?? []}
           error={errors.skills}
         />
@@ -136,7 +141,10 @@ export function ProfileForm({ profile }: { profile: Profile }) {
             </div>
             <p
               id="profile-salary-hint"
-              className={`text-xs ${errors.salary_expect_min ? "text-destructive" : "text-muted-foreground"}`}
+              className={cn(
+                "text-xs",
+                errors.salary_expect_min ? "text-destructive" : "text-muted-foreground",
+              )}
             >
               {errors.salary_expect_min ?? "Triệu VND mỗi tháng. Để trống nếu chưa muốn đặt."}
             </p>
@@ -185,7 +193,10 @@ export function ProfileForm({ profile }: { profile: Profile }) {
           />
           <p
             id="profile-cv-hint"
-            className={`flex justify-between gap-2 text-xs ${cvTooLong || errors.full_cv_text ? "text-destructive" : "text-muted-foreground"}`}
+            className={cn(
+              "flex justify-between gap-2 text-xs",
+              cvTooLong || errors.full_cv_text ? "text-destructive" : "text-muted-foreground",
+            )}
           >
             <span>{errors.full_cv_text ?? (cvTooLong ? "CV quá dài." : "Dán text thuần, không cần định dạng.")}</span>
             <span className="tabular-nums">

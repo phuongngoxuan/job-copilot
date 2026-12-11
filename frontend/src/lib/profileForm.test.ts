@@ -43,6 +43,17 @@ describe("draft ↔ input (form lưu/đọc được)", () => {
     });
   });
 
+  it("chữ đang gõ dở (chưa Enter) vẫn được gửi khi lưu", () => {
+    const draft = {
+      ...draftFromProfile(EMPTY),
+      newSkill: { name: "docker", level: 4 },
+      tagText: { ...draftFromProfile(EMPTY).tagText, preferred_locations: "Hà Nội, Remote" },
+    };
+    const input = draftToInput(draft);
+    expect(input.skills).toEqual([{ name: "docker", level: 4 }]);
+    expect(input.preferred_locations).toEqual(["Hà Nội", "Remote"]);
+  });
+
   it("lương trống và CV chỉ có khoảng trắng → null", () => {
     const draft = { ...draftFromProfile(EMPTY), salary: "  ", cv: "  \n" };
     expect(draftToInput(draft)).toMatchObject({ salary_expect_min: null, full_cv_text: null });
@@ -93,6 +104,7 @@ describe("addTag / addSkill", () => {
     expect(addTag(["Remote"], "  remote ")).toEqual(["Remote"]);
     expect(addTag(["Remote"], "   ")).toEqual(["Remote"]);
     expect(addTag([], " Hà   Nội ")).toEqual(["Hà Nội"]);
+    expect(addTag(["Remote"], "Hà Nội, remote,, Đà Nẵng")).toEqual(["Remote", "Hà Nội", "Đà Nẵng"]);
   });
 
   it("addSkill trùng tên → cập nhật mức thay vì thêm dòng", () => {

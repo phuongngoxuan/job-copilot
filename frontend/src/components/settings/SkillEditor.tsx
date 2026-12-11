@@ -1,5 +1,5 @@
 import { Plus, X } from "lucide-react";
-import { useState, type KeyboardEvent } from "react";
+import type { KeyboardEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { addSkill, DEFAULT_SKILL_LEVEL } from "@/lib/profileForm";
+import { addSkill } from "@/lib/profileForm";
+import { cn, INVALID_FIELD } from "@/lib/utils";
 import type { SkillLevel } from "@/types/profile";
 
 // Kỹ năng + mức 1–5 (ui-spec 4.12). Gợi ý từ danh sách chuẩn của normalizer (skill-options)
@@ -39,7 +40,7 @@ function LevelSelect({
 }) {
   return (
     <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
-      <SelectTrigger aria-label={label} className={`${CONTROL_H} w-40 shrink-0`}>
+      <SelectTrigger aria-label={label} className={cn(CONTROL_H, "w-40 shrink-0")}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -56,18 +57,18 @@ function LevelSelect({
 interface Props {
   skills: SkillLevel[];
   onChange: (skills: SkillLevel[]) => void;
+  /** Kỹ năng đang gõ dở — do form giữ để Lưu/Hoàn tác tính cả phần này. */
+  pending: SkillLevel;
+  onPendingChange: (pending: SkillLevel) => void;
   options: string[];
   error?: string;
 }
 
-export function SkillEditor({ skills, onChange, options, error }: Props) {
-  const [name, setName] = useState("");
-  const [level, setLevel] = useState(DEFAULT_SKILL_LEVEL);
-
+export function SkillEditor({ skills, onChange, pending, onPendingChange, options, error }: Props) {
   const commit = () => {
-    if (name.trim() === "") return;
-    onChange(addSkill(skills, name, level));
-    setName("");
+    if (pending.name.trim() === "") return;
+    onChange(addSkill(skills, pending.name, pending.level));
+    onPendingChange({ ...pending, name: "" });
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -115,20 +116,25 @@ export function SkillEditor({ skills, onChange, options, error }: Props) {
       <div className="flex flex-wrap gap-2">
         <Input
           aria-label="Thêm kỹ năng"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
+          value={pending.name}
+          onChange={(event) => onPendingChange({ ...pending, name: event.target.value })}
           onKeyDown={onKeyDown}
           list={LIST_ID}
           placeholder="vd. python, react, docker…"
-          className={`${CONTROL_H} min-w-0 flex-1 basis-48`}
+          aria-invalid={error ? true : undefined}
+          className={cn(CONTROL_H, "min-w-0 flex-1 basis-48", INVALID_FIELD)}
         />
-        <LevelSelect value={level} onChange={setLevel} label="Mức kỹ năng mới" />
+        <LevelSelect
+          value={pending.level}
+          onChange={(level) => onPendingChange({ ...pending, level })}
+          label="Mức kỹ năng mới"
+        />
         <Button
           type="button"
           variant="outline"
           className={CONTROL_H}
           onClick={commit}
-          disabled={name.trim() === ""}
+          disabled={pending.name.trim() === ""}
         >
           <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
           Thêm

@@ -14,11 +14,17 @@ export type TagField =
   | "preferred_company_types"
   | "dealbreakers";
 
-/** Trạng thái form: lương/CV giữ dạng chuỗi như người dùng gõ, chỉ đổi kiểu khi gửi. */
+/**
+ * Trạng thái form: lương/CV giữ dạng chuỗi như người dùng gõ, chỉ đổi kiểu khi gửi.
+ * Chữ đang gõ dở trong ô "Thêm kỹ năng"/"Thêm địa điểm"… cũng nằm ở đây: bấm Lưu khi chưa
+ * Enter vẫn được lưu, "Hoàn tác" xoá luôn, và tính là "có thay đổi chưa lưu".
+ */
 export interface ProfileDraft extends Record<TagField, string[]> {
   cv: string;
   salary: string;
   skills: SkillLevel[];
+  newSkill: SkillLevel;
+  tagText: Record<TagField, string>;
 }
 
 export type ProfileErrorKey = "salary_expect_min" | "full_cv_text" | "skills" | TagField | "form";
@@ -33,19 +39,23 @@ export function draftFromProfile(profile: Profile): ProfileDraft {
     preferred_locations: profile.preferred_locations,
     preferred_company_types: profile.preferred_company_types,
     dealbreakers: profile.dealbreakers,
+    newSkill: { name: "", level: DEFAULT_SKILL_LEVEL },
+    tagText: { target_roles: "", preferred_locations: "", preferred_company_types: "", dealbreakers: "" },
   };
 }
 
+/** Body cho PUT: gộp cả chữ đang gõ dở (chưa Enter) vào danh sách tương ứng. */
 export function draftToInput(draft: ProfileDraft): ProfileInput {
   const salary = draft.salary.trim();
+  const tags = (field: TagField) => addTag(draft[field], draft.tagText[field]);
   return {
     full_cv_text: draft.cv.trim() === "" ? null : draft.cv,
-    skills: draft.skills,
-    target_roles: draft.target_roles,
+    skills: addSkill(draft.skills, draft.newSkill.name, draft.newSkill.level),
+    target_roles: tags("target_roles"),
     salary_expect_min: salary === "" ? null : Number(salary),
-    preferred_locations: draft.preferred_locations,
-    preferred_company_types: draft.preferred_company_types,
-    dealbreakers: draft.dealbreakers,
+    preferred_locations: tags("preferred_locations"),
+    preferred_company_types: tags("preferred_company_types"),
+    dealbreakers: tags("dealbreakers"),
   };
 }
 
@@ -103,13 +113,21 @@ function clean(value: string): string {
   return value.split(/\s+/).filter(Boolean).join(" ");
 }
 
-/** Thêm tag, bỏ trống và trùng (không phân biệt hoa thường) — giống backend để form khỏi "nhảy" sau khi lưu. */
+/**
+ * Thêm tag, bỏ trống và trùng (không phân biệt hoa thường) — giống backend để form khỏi "nhảy"
+ * sau khi lưu. Tách theo dấu phẩy: dán "Hà Nội, Remote" thành 2 tag, không thành 1 tag lạ
+ * mà chấm điểm không khớp được.
+ */
 export function addTag(tags: string[], raw: string): string[] {
-  const value = clean(raw);
-  if (!value || tags.some((tag) => tag.toLocaleLowerCase() === value.toLocaleLowerCase())) {
-    return tags;
+  let result = tags;
+  for (const part of raw.split(",")) {
+    const value = clean(part);
+    const key = value.toLocaleLowerCase();
+    if (value && !result.some((tag) => tag.toLocaleLowerCase() === key)) {
+      result = [...result, value];
+    }
   }
-  return [...tags, value];
+  return result;
 }
 
 /** Kỹ năng đã có (không phân biệt hoa thường) → đổi mức thay vì thêm dòng trùng. */

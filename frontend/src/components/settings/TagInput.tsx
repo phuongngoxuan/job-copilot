@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useId, useState, type KeyboardEvent } from "react";
+import { useId, type KeyboardEvent } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,9 @@ interface Props {
   inputLabel: string;
   values: string[];
   onChange: (values: string[]) => void;
+  /** Chữ đang gõ dở — do form giữ để Lưu/Hoàn tác tính cả phần này. */
+  text: string;
+  onTextChange: (text: string) => void;
   placeholder?: string;
   suggestions?: string[];
   error?: string;
@@ -23,17 +26,18 @@ export function TagInput({
   inputLabel,
   values,
   onChange,
+  text,
+  onTextChange,
   placeholder,
   suggestions,
   error,
 }: Props) {
   const id = useId();
-  const [text, setText] = useState("");
 
   const commit = () => {
     if (text.trim() === "") return;
     onChange(addTag(values, text));
-    setText("");
+    onTextChange("");
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -74,10 +78,8 @@ export function TagInput({
         id={id}
         aria-label={inputLabel}
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => onTextChange(event.target.value)}
         onKeyDown={onKeyDown}
-        // Gõ xong rồi bấm Lưu luôn (không Enter) vẫn không mất chữ đang gõ.
-        onBlur={commit}
         placeholder={placeholder}
         list={suggestions ? `${id}-options` : undefined}
         aria-invalid={error ? true : undefined}
