@@ -82,7 +82,8 @@ export type RecordedPatch = { id: number; status: ApplicationStatus; applied_at?
 export async function mockApplicationsApi(
   page: Page,
   // "patch-error": GET bình thường, PATCH luôn 500 — để kiểm rollback của cập nhật lạc quan.
-  mode: "data" | "empty" | "error" | "patch-error" = "data",
+  // "funnel-error": chỉ /funnel trả 500 — phễu lỗi không được chặn bảng.
+  mode: "data" | "empty" | "error" | "patch-error" | "funnel-error" = "data",
 ): Promise<{ patches: RecordedPatch[] }> {
   let items = mode === "empty" ? [] : SAMPLE_APPLICATIONS.map((a) => ({ ...a }));
   const patches: RecordedPatch[] = [];
@@ -98,6 +99,10 @@ export async function mockApplicationsApi(
       }
       const pathname = new URL(request.url()).pathname;
       if (pathname === "/api/applications/funnel") {
+        if (mode === "funnel-error") {
+          await route.fulfill({ status: 500, json: { detail: "boom" } });
+          return;
+        }
         await route.fulfill({ json: mode === "empty" ? EMPTY_FUNNEL : SAMPLE_FUNNEL });
         return;
       }

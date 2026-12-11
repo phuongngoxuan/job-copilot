@@ -24,53 +24,59 @@ interface ApplicationTableProps {
 // Cùng mật độ với bảng Inbox (row 44px, px-2) cho hai bảng trông như một sản phẩm.
 const CELL = "px-2 py-1.5 first:pl-3 last:pr-3";
 
+const titleOf = (app: Application) => app.job.title ?? "Chưa rõ vị trí";
+const companyOf = (app: Application) => app.job.company ?? "Chưa rõ công ty";
+
+function JobLink({ app }: { app: Application }) {
+  return (
+    <Link
+      to={`/jobs/${app.job_id}`}
+      className="block truncate font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {titleOf(app)}
+    </Link>
+  );
+}
+
 /**
  * Dạng bảng của Tracker (T-025b): xem nhiều đơn cùng lúc, đổi trạng thái bằng ô chọn.
- * Màn hẹp ẩn bớt cột và gộp "số ngày" xuống dưới tên công ty thay vì cuộn ngang.
+ * < 768px là danh sách thẻ (ui-spec 3: "bảng → danh sách thẻ") — bảng 6 cột không đọc nổi ở 375px.
  */
 export function ApplicationTable({ applications, onMove }: ApplicationTableProps) {
+  const rows = sortForTable(applications);
   return (
-    <div className="rounded-lg border border-border bg-card">
-      <Table aria-label="Danh sách đơn ứng tuyển">
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className={cn(CELL, "w-16")}>Điểm</TableHead>
-            <TableHead className={CELL}>Vị trí</TableHead>
-            <TableHead className={cn(CELL, "w-36 sm:w-44")}>Trạng thái</TableHead>
-            <TableHead className={cn(CELL, "hidden md:table-cell")}>Ở trạng thái</TableHead>
-            <TableHead className={cn(CELL, "hidden md:table-cell")}>Bước tiếp theo</TableHead>
-            <TableHead className={cn(CELL, "hidden lg:table-cell")}>Ngày apply</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {sortForTable(applications).map((app) => {
-            const title = app.job.title ?? "Chưa rõ vị trí";
-            return (
+    <>
+      <div className="hidden rounded-lg border border-border bg-card md:block">
+        <Table aria-label="Danh sách đơn ứng tuyển">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className={cn(CELL, "w-16")}>Điểm</TableHead>
+              <TableHead className={CELL}>Vị trí</TableHead>
+              <TableHead className={cn(CELL, "w-44")}>Trạng thái</TableHead>
+              <TableHead className={CELL}>Ở trạng thái</TableHead>
+              <TableHead className={CELL}>Bước tiếp theo</TableHead>
+              <TableHead className={cn(CELL, "hidden lg:table-cell")}>Ngày apply</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((app) => (
               <TableRow key={app.id} className="h-11">
                 <TableCell className={CELL}>
                   <ScoreBadge score={app.job.final_score} />
                 </TableCell>
-                <TableCell className={cn(CELL, "max-w-0 sm:max-w-72")}>
-                  <Link
-                    to={`/jobs/${app.job_id}`}
-                    className="block truncate font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {title}
-                  </Link>
+                <TableCell className={cn(CELL, "max-w-72")}>
+                  <JobLink app={app} />
                   <div className="truncate text-xs leading-tight text-muted-foreground">
-                    {app.job.company ?? "Chưa rõ công ty"}
-                  </div>
-                  <div className="md:hidden">
-                    <StatusAge app={app} />
+                    {companyOf(app)}
                   </div>
                 </TableCell>
                 <TableCell className={CELL}>
-                  <StatusSelect app={app} title={title} onMove={onMove} />
+                  <StatusSelect app={app} title={titleOf(app)} onMove={onMove} />
                 </TableCell>
-                <TableCell className={cn(CELL, "hidden md:table-cell")}>
+                <TableCell className={CELL}>
                   <StatusAge app={app} />
                 </TableCell>
-                <TableCell className={cn(CELL, "hidden max-w-64 md:table-cell")}>
+                <TableCell className={cn(CELL, "max-w-64")}>
                   {app.next_step ? (
                     <NextStep app={app} />
                   ) : (
@@ -86,10 +92,31 @@ export function ApplicationTable({ applications, onMove }: ApplicationTableProps
                   {app.applied_at ? fullDate(app.applied_at) : "—"}
                 </TableCell>
               </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </div>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      <ul aria-label="Danh sách đơn ứng tuyển" className="flex flex-col gap-2 md:hidden">
+        {rows.map((app) => (
+          <li
+            key={app.id}
+            aria-label={`${titleOf(app)} – ${companyOf(app)}`}
+            className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3"
+          >
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1 text-sm">
+                <JobLink app={app} />
+                <p className="truncate text-xs text-muted-foreground">{companyOf(app)}</p>
+              </div>
+              <ScoreBadge score={app.job.final_score} />
+            </div>
+            <StatusAge app={app} />
+            <NextStep app={app} />
+            <StatusSelect app={app} title={titleOf(app)} onMove={onMove} />
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

@@ -13,6 +13,17 @@ import { useTrackerView } from "@/hooks/useTrackerView";
 import { parseTrackerView, STALE_AFTER_DAYS } from "@/lib/tracker";
 import type { ApplicationStatus } from "@/types/application";
 
+function LoadingTable() {
+  return (
+    <div className="flex flex-col gap-2" aria-busy="true">
+      <span className="sr-only">Đang tải đơn ứng tuyển…</span>
+      {Array.from({ length: 5 }, (_, row) => (
+        <Skeleton key={row} className="h-11 w-full" />
+      ))}
+    </div>
+  );
+}
+
 function LoadingBoard() {
   return (
     <div className="flex gap-4 overflow-hidden" aria-busy="true">
@@ -38,7 +49,8 @@ export function TrackerPage() {
   const [view, setView] = useTrackerView();
   const onMove = (id: number, status: ApplicationStatus) => move.mutate({ id, status });
 
-  if (query.isPending) return <LoadingBoard />;
+  // Skeleton đúng hình (ui-spec 3): theo kiểu hiển thị đã nhớ, không luôn là Kanban.
+  if (query.isPending) return view === "table" ? <LoadingTable /> : <LoadingBoard />;
 
   if (query.isError) {
     return (
@@ -100,7 +112,8 @@ export function TrackerPage() {
             {view === "kanban" ? "Thẻ viền đỏ" : "Số ngày màu đỏ"}: quá {STALE_AFTER_DAYS} ngày
             chưa cập nhật.
           </p>
-          <TabsList aria-label="Kiểu hiển thị">
+          {/* Mobile: tab cao ≥ 40px cho dễ chạm. */}
+          <TabsList aria-label="Kiểu hiển thị" className="h-12 sm:h-10 [&>*]:h-10 sm:[&>*]:h-auto">
             <TabsTrigger value="kanban">
               <KanbanSquare className="h-4 w-4" aria-hidden="true" />
               Kanban

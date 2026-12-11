@@ -160,10 +160,7 @@ test("bảng: thẻ quá 14 ngày có cảnh báo đỏ", async ({ page }) => {
   await waitForBoard(page);
   await page.getByRole("tab", { name: "Bảng" }).click();
   const row = page.getByRole("row", { name: /Senior Node.js/ });
-  // Số ngày có 2 bản trong DOM (cột riêng ≥ md, dưới tên công ty < md) → lấy bản đang hiện.
-  await expect(row.locator("span:visible", { hasText: /^20 ngày/ })).toHaveClass(
-    /text-destructive/,
-  );
+  await expect(row.getByText(/20 ngày/)).toHaveClass(/text-destructive/);
 });
 
 test("phễu mini hiện đúng số và tỉ lệ chuyển đổi của API", async ({ page }) => {
@@ -171,15 +168,29 @@ test("phễu mini hiện đúng số và tỉ lệ chuyển đổi của API", a
   const funnel = page.getByRole("list", { name: "Phễu ứng tuyển" });
   await expect(funnel.getByRole("listitem")).toHaveCount(5, { timeout: 20_000 });
   const stage = (label: string) => funnel.getByRole("listitem").filter({ hasText: label });
-  await expect(stage("Đã lưu")).toContainText("12");
-  await expect(stage("Đã apply")).toContainText("9");
-  await expect(stage("Đã apply")).toContainText("75%");
-  await expect(stage("Sàng lọc")).toContainText("6");
-  await expect(stage("Sàng lọc")).toContainText("67%");
-  await expect(stage("Phỏng vấn")).toContainText("50%");
-  await expect(stage("Offer")).toContainText("0%");
-  // Bước đầu không có bước trước → không có tỉ lệ.
-  await expect(stage("Đã lưu")).not.toContainText("%");
+  // Số "reached" là span chữ lớn; so nguyên văn để "6" không khớp nhầm vào "67%".
+  const reached = (label: string) => stage(label).locator("span.text-xl");
+  const expected: [string, string, string | null][] = [
+    ["Đã lưu", "12", null],
+    ["Đã apply", "9", "75%"],
+    ["Sàng lọc", "6", "67%"],
+    ["Phỏng vấn", "3", "50%"],
+    ["Offer", "0", "0%"],
+  ];
+  for (const [label, count, rate] of expected) {
+    await expect(reached(label)).toHaveText(count);
+    if (rate) await expect(stage(label)).toContainText(rate);
+    // Bước đầu không có bước trước → không có tỉ lệ.
+    else await expect(stage(label)).not.toContainText("%");
+  }
+});
+
+test("phễu lỗi → chỉ phễu báo lỗi + Thử lại, bảng vẫn dùng được", async ({ page }) => {
+  await open(page, "funnel-error");
+  await waitForBoard(page);
+  await expect(page.getByText("Không tải được phễu ứng tuyển.")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "Thử lại" })).toBeVisible();
+  await expect(card(page, "Senior Node.js")).toBeVisible();
 });
 
 test("mobile 375px: phễu cuộn ngang trong chỗ của nó, cả trang không bị tràn ngang", async ({
@@ -192,6 +203,17 @@ test("mobile 375px: phễu cuộn ngang trong chỗ của nó, cả trang không
   });
   for (const tab of ["Kanban", "Bảng"]) {
     await page.getByRole("tab", { name: tab }).click();
+    if (tab === "Bảng") {
+      // < 768px bảng thành danh sách thẻ (ui-spec 3), vẫn đổi trạng thái được trên từng thẻ.
+      const list = page.getByRole("list", { name: "Danh sách đơn ứng tuyển" });
+      await expect(
+        list.getByRole("listitem", { name: /Senior Node.js/ }).getByText(/20 ngày/),
+      ).toHaveClass(/text-destructive/);
+      await expect(page.getByRole("table")).toBeHidden();
+    }
+    // Danh sách dài hơn màn hình không được ép phễu dẹt lại (trang là flex cột).
+    const box = await page.getByRole("list", { name: "Phễu ứng tuyển" }).boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThan(60);
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBe(375);
@@ -208,7 +230,10 @@ test("tracker dạng bảng 1280/375 × light/dark", async ({ page }) => {
   await waitForBoard(page);
   await page.getByRole("tab", { name: "Bảng" }).click();
   await snap(page, "tracker-table", {
+    // Desktop là dòng bảng, mobile là thẻ trong danh sách → chờ chữ, không chờ role.
     ready: (p) =>
-      expect(p.getByRole("row", { name: /Backend Engineer/ })).toBeVisible({ timeout: 20_000 }),
+      expect(p.getByText("Backend Engineer (Python)").filter({ visible: true })).toBeVisible({
+        timeout: 20_000,
+      }),
   });
 });
