@@ -171,12 +171,12 @@
   - [ ] PR có mục giải thích cách phòng thủ (để dùng khi phỏng vấn)
 
 ### T-015 · UI Inbox
-- **Status:** todo · **Owner:** agent · **Deps:** T-013, T-003 · **Size:** M
+- **Status:** review · **Owner:** agent · **Deps:** T-013, T-003 · **Size:** M
 - **Làm:** theo ui-spec 4.2: bộ lọc (đồng bộ URL query), bảng, badge điểm, panel chi tiết bên phải, phím J/K/S/X/Enter, chọn nhiều + hành động hàng loạt, mobile dạng thẻ.
 - **Acceptance:**
-  - [ ] Lọc/sắp xếp/phân trang hoạt động với dữ liệu seed; reload giữ bộ lọc
-  - [ ] Test vitest cho hook lọc; Playwright: lọc theo kỹ năng, mở panel bằng bàn phím
-  - [ ] `ui-reviewer` APPROVE
+  - [x] Lọc/sắp xếp/phân trang hoạt động với dữ liệu seed; reload giữ bộ lọc (Playwright mock `/api/jobs` — seed DB là T-005b)
+  - [x] Test vitest cho hook lọc; Playwright: lọc theo kỹ năng, mở panel bằng bàn phím
+  - [x] `ui-reviewer` APPROVE
 
 ### T-016 · UI Thêm JD (text / URL)
 - **Status:** todo · **Owner:** agent · **Deps:** T-015 · **Size:** S
