@@ -1,0 +1,59 @@
+// Khớp với backend/app/schemas/job.py (T-013). Đổi schema backend thì phải đổi file này.
+
+export type JobStatus = "new" | "saved" | "ignored";
+export type IngestStatus = "pending" | "done" | "failed";
+export type JobSort =
+  | "created_at"
+  | "-created_at"
+  | "final_score"
+  | "-final_score"
+  | "salary_max"
+  | "-salary_max";
+
+export interface JobSummary {
+  id: number;
+  source: string;
+  source_url: string | null;
+  title: string | null;
+  company: string | null;
+  location: string | null;
+  work_mode: string | null;
+  level: string | null;
+  // Triệu VND (CLAUDE.md: lương lưu bằng triệu VND, quy đổi bằng code ở backend).
+  salary_min: number | null;
+  salary_max: number | null;
+  salary_currency: string | null;
+  salary_raw: string | null;
+  years_exp_min: number | null;
+  skills_required: string[] | null;
+  skills_nice: string[] | null;
+  company_type: string | null;
+  red_flags: string[] | null;
+  green_flags: string[] | null;
+  summary_vi: string | null;
+  final_score: number | null;
+  status: JobStatus;
+  ingest_status: IngestStatus;
+  extraction_ver: string | null;
+  posted_at: string | null;
+  created_at: string;
+}
+
+export interface JobPage {
+  items: JobSummary[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface JobFilters {
+  q: string;
+  minScore: number;
+  level: string;
+  workMode: string;
+  skill: string;
+  source: string;
+  onlyNew: boolean;
+  sort: JobSort;
+  page: number;
+}
