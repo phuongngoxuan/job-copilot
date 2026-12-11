@@ -243,9 +243,9 @@
 - **Acceptance:** [ ] Playwright kéo thẻ đổi cột, reload vẫn đúng · [ ] `ui-reviewer` APPROVE
 
 ### T-025a · UI Tracker — Kanban, kéo thả, hoàn tác
-- **Status:** doing · **Owner:** agent · **Deps:** T-024 · **Size:** S
+- **Status:** review (PR #20) · **Owner:** agent · **Deps:** T-024 · **Size:** S
 - **Làm:** `/tracker` Kanban 7 cột; kéo thả đổi trạng thái (optimistic + toast "Hoàn tác"); thẻ: công ty, vị trí, điểm, số ngày ở trạng thái (đỏ > 14 ngày), bước tiếp theo + ngày; đổi trạng thái không cần kéo (bàn phím/mobile).
-- **Acceptance:** [ ] Playwright kéo thẻ đổi cột, reload vẫn đúng · [ ] Hoàn tác đưa thẻ về cột cũ · [ ] `ui-reviewer` APPROVE
+- **Acceptance:** [x] Playwright kéo thẻ đổi cột, reload vẫn đúng · [x] Hoàn tác đưa thẻ về cột cũ · [x] `ui-reviewer` APPROVE
 
 ### T-025b · UI Tracker — dạng bảng + phễu mini
 - **Status:** todo · **Owner:** agent · **Deps:** T-025a · **Size:** S
