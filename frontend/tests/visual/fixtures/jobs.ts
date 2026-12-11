@@ -54,7 +54,10 @@ export const SAMPLE_JOBS: JobSummary[] = [
     salary_min: 35,
     salary_max: 50,
     skills_required: ["nodejs", "typescript", "react", "aws"],
-    red_flags: ["OT thường xuyên cuối tuần"],
+    red_flags: ['OT thường xuyên cuối tuần: "sẵn sàng OT vào thứ 7 khi dự án gấp"'],
+    green_flags: ["Review lương 2 lần/năm"],
+    summary_vi: "Xây dựng backend Node.js cho sàn thương mại điện tử, đội 8 người.",
+    skills_nice: ["docker"],
     final_score: 72,
     created_at: "2026-12-08T08:00:00Z",
   }),
@@ -105,8 +108,30 @@ function filterJobs(jobs: JobSummary[], url: URL): JobSummary[] {
   );
 }
 
+// JD gốc (raw_text) cho trang chi tiết (T-017). JD không có ở đây → text ngắn mặc định.
+export const RAW_TEXTS: Record<number, string> = {
+  2: [
+    "SENIOR NODE.JS DEVELOPER — Shop Online JSC",
+    "",
+    "Mô tả công việc:",
+    "- Phát triển API cho sàn thương mại điện tử (Node.js, TypeScript).",
+    "- Phối hợp với team React và DevOps (AWS).",
+    "",
+    "Yêu cầu:",
+    "- 4+ năm kinh nghiệm Node.js.",
+    "- Ứng viên sẵn sàng OT vào thứ 7 khi dự án gấp.",
+    "",
+    "Quyền lợi: lương 35–50 triệu, review lương 2 lần/năm.",
+  ].join("\n"),
+};
+
 function detail(j: JobSummary) {
-  return { ...j, raw_text: "", rule_score: null, ai_score: null };
+  return {
+    ...j,
+    raw_text: RAW_TEXTS[j.id] ?? `${j.title ?? "JD"} — nội dung JD mẫu.`,
+    rule_score: null,
+    ai_score: null,
+  };
 }
 
 // Quy ước cho POST /api/jobs (T-016): text chứa DUPLICATE_MARKER → 409 trỏ về JD 1;
