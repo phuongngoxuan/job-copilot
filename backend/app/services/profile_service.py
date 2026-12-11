@@ -5,7 +5,10 @@ profile skill "ReactJS" must equal the JD skill "react" or scoring (T-021) would
 """
 
 import logging
+from typing import Any
 
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import PROFILE_ID, Profile
@@ -24,24 +27,35 @@ async def get_profile(session: AsyncSession) -> ProfileOut:
 
 
 async def save_profile(session: AsyncSession, data: ProfileIn) -> ProfileOut:
-    """Replace the whole profile (create it on first save)."""
-    profile = await session.get(Profile, PROFILE_ID)
-    if profile is None:
-        profile = Profile(id=PROFILE_ID)
-        session.add(profile)
+    """Replace the whole profile (create it on first save).
 
-    profile.full_cv_text = data.full_cv_text
-    profile.skills = [skill.model_dump() for skill in _normalize_skills(data.skills)]
-    profile.target_roles = data.target_roles
-    profile.salary_expect_min = data.salary_expect_min
-    profile.preferred_locations = data.preferred_locations
-    profile.preferred_company_types = data.preferred_company_types
-    profile.dealbreakers = data.dealbreakers
+    One INSERT … ON CONFLICT DO UPDATE instead of "read, then insert or update": two first saves
+    arriving together (double-clicked "Lưu") would otherwise both try to INSERT id 1 and one
+    would fail with a 500.
+    """
+    values: dict[str, Any] = {
+        "full_cv_text": data.full_cv_text,
+        "skills": _normalize_skills(data.skills),
+        "target_roles": data.target_roles,
+        "salary_expect_min": data.salary_expect_min,
+        "preferred_locations": data.preferred_locations,
+        "preferred_company_types": data.preferred_company_types,
+        "dealbreakers": data.dealbreakers,
+    }
+    upsert = (
+        insert(Profile)
+        .values(id=PROFILE_ID, **values)
+        .on_conflict_do_update(index_elements=[Profile.id], set_={**values, "updated_at": func.now()})
+        .returning(Profile)
+    )
+    # populate_existing: if this session already loaded the profile, overwrite that stale copy
+    # with the row RETURNING gives back instead of returning it unchanged from the identity map.
+    stmt = select(Profile).from_statement(upsert).execution_options(populate_existing=True)
+    profile = (await session.scalars(stmt)).one()
+    result = ProfileOut.model_validate(profile)
     await session.commit()
-    # updated_at is set by the DB (onupdate=now()); reload it instead of reading a stale value.
-    await session.refresh(profile)
-    logger.info("profile saved: %d skills", len(profile.skills))
-    return ProfileOut.model_validate(profile)
+    logger.info("profile saved: %d skills", len(result.skills))
+    return result
 
 
 def skill_options() -> list[str]:
@@ -49,7 +63,7 @@ def skill_options() -> list[str]:
     return sorted(set(ALIASES.values()))
 
 
-def _normalize_skills(skills: list[SkillLevel]) -> list[SkillLevel]:
+def _normalize_skills(skills: list[SkillLevel]) -> list[dict[str, Any]]:
     """Map aliases to canonical names; when two entries collapse into one, keep the higher level.
 
     Higher level wins because the duplicate is almost always the user typing the same skill
@@ -60,4 +74,4 @@ def _normalize_skills(skills: list[SkillLevel]) -> list[SkillLevel]:
     for skill in skills:
         name = normalize_one(skill.name)
         levels[name] = max(levels.get(name, 0), skill.level)
-    return [SkillLevel(name=name, level=level) for name, level in levels.items()]
+    return [{"name": name, "level": level} for name, level in levels.items()]

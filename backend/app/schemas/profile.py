@@ -44,19 +44,31 @@ class ProfileIn(BaseModel):
     def _clean_text_list(cls, values: list[str]) -> list[str]:
         # Tag inputs easily produce blanks and repeats; dropping them here keeps the stored
         # lists clean for scoring (a duplicate dealbreaker would otherwise count twice).
+        # Case-insensitive ("Remote" == "remote"); the first spelling the user typed is kept.
         result: list[str] = []
+        seen: set[str] = set()
         for value in values:
             cleaned = " ".join(value.split())
-            if cleaned and cleaned not in result:
+            key = cleaned.casefold()
+            if cleaned and key not in seen:
+                seen.add(key)
                 result.append(cleaned)
         return result
+
+
+class SkillOut(BaseModel):
+    """A stored skill. No input constraints on purpose: the name is the *normalized* form, which
+    can be longer than what the user typed (e.g. "İ".lower() is two code points)."""
+
+    name: str
+    level: int
 
 
 class ProfileOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     full_cv_text: str | None = None
-    skills: list[SkillLevel] = Field(default_factory=list)
+    skills: list[SkillOut] = Field(default_factory=list)
     target_roles: list[str] = Field(default_factory=list)
     salary_expect_min: int | None = None
     preferred_locations: list[str] = Field(default_factory=list)

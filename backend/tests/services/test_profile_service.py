@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Profile
-from app.schemas.profile import ProfileIn, SkillLevel
+from app.schemas.profile import ProfileIn, SkillOut
 from app.services import profile_service
 
 
@@ -38,7 +38,7 @@ async def test_save_then_get_round_trips(db_session: AsyncSession) -> None:
     profile = await profile_service.get_profile(db_session)
 
     assert profile.full_cv_text == "Node.js/React dev, 4 năm kinh nghiệm."
-    assert profile.skills == [SkillLevel(name="react", level=4), SkillLevel(name="python", level=2)]
+    assert profile.skills == [SkillOut(name="react", level=4), SkillOut(name="python", level=2)]
     assert profile.target_roles == ["backend", "ai engineer"]
     assert profile.salary_expect_min == 35
     assert profile.preferred_locations == ["Cầu Giấy", "remote"]
@@ -71,11 +71,21 @@ async def test_skills_are_normalized_and_duplicates_keep_highest_level(db_sessio
         ),
     )
 
-    assert saved.skills == [SkillLevel(name="react", level=5), SkillLevel(name="nodejs", level=4)]
+    assert saved.skills == [SkillOut(name="react", level=5), SkillOut(name="nodejs", level=4)]
 
 
-def test_text_lists_are_trimmed_and_deduplicated() -> None:
-    data = _profile_in(preferred_locations=[" Cầu Giấy ", "", "Cầu Giấy", "remote"])
+async def test_skill_name_that_grows_when_lowercased_is_saved(db_session: AsyncSession) -> None:
+    # "İ".lower() is 2 code points: the length cap applies to user input, and the normalized
+    # name must not be re-validated against it (that would turn valid input into a 500).
+    saved = await profile_service.save_profile(
+        db_session, _profile_in(skills=[{"name": "İ" * 40, "level": 3}])
+    )
+
+    assert saved.skills[0].level == 3
+
+
+def test_text_lists_are_trimmed_and_deduplicated_ignoring_case() -> None:
+    data = _profile_in(preferred_locations=[" Cầu Giấy ", "", "cầu giấy", "remote", "Remote"])
 
     assert data.preferred_locations == ["Cầu Giấy", "remote"]
 
