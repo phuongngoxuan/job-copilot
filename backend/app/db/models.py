@@ -123,6 +123,8 @@ class Profile(Base):
     preferred_locations: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
     preferred_company_types: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
     dealbreakers: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    # profile_service's upsert sets updated_at itself (Core INSERT…ON CONFLICT bypasses
+    # onupdate); onupdate stays as a safety net for any future plain ORM update.
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
