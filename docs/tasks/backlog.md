@@ -179,10 +179,10 @@
   - [x] `ui-reviewer` APPROVE
 
 ### T-016 · UI Thêm JD (text / URL)
-- **Status:** todo · **Owner:** agent · **Deps:** T-015 · **Size:** S
+- **Status:** review (PR #15) · **Owner:** agent · **Deps:** T-015 · **Size:** S
 - **Làm:** ui-spec 4.3 (tab Ảnh để disabled "sắp có"). Phím `N`. Tiến trình theo bước. 409 → mở JD cũ.
 - **Acceptance:**
-  - [ ] Playwright: dán text → thấy JD mới ở đầu Inbox; URL lỗi → thông báo gợi ý dán text
+  - [x] Playwright: dán text → thấy JD mới ở đầu Inbox; URL lỗi → thông báo gợi ý dán text
 
 ### T-017 · UI Chi tiết JD
 - **Status:** todo · **Owner:** agent · **Deps:** T-015 · **Size:** M
