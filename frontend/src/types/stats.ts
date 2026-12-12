@@ -51,6 +51,31 @@ export interface LearnNext {
   items: LearnNextItem[];
 }
 
+// Lương (T-027a): triệu VND/tháng; p25/p50/p75 null khi n = 0.
+export interface SalaryBand {
+  /** null = mọi level gộp lại; "unknown" = JD không rõ level. */
+  level: string | null;
+  n: number;
+  p25: number | null;
+  p50: number | null;
+  p75: number | null;
+  /** n < 15: UI cảnh báo "ít dữ liệu" thay vì coi là giá thị trường. */
+  low_confidence: boolean;
+}
+
+export interface SalaryStats {
+  skill: string | null;
+  overall: SalaryBand;
+  /** Chỉ level có dữ liệu, theo thứ tự intern → lead, "unknown" cuối. */
+  levels: SalaryBand[];
+}
+
+export interface MyMarketRate extends SalaryBand {
+  /** 0 = hồ sơ chưa có kỹ năng nào để so → n luôn 0. */
+  profile_skills: number;
+  min_skill_match: number;
+}
+
 export interface MarketFilters {
   weeks: number;
   role: string;

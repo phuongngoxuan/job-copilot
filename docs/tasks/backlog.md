@@ -288,9 +288,14 @@
 - **Acceptance:** [x] n < 15 → cờ `low_confidence` · [x] Chỉ tính JD có lương cụ thể · [x] Test percentile
 
 ### T-027b · UI Lương (`/salary`)
-- **Status:** todo · **Owner:** agent · **Deps:** T-027a · **Size:** S
+- **Status:** review (PR #25) · **Owner:** agent · **Deps:** T-027a · **Size:** S
 - **Làm:** ui-spec 4.7 (chưa có đàm phán): box/bar P25–P75 theo level, lọc kỹ năng; thẻ "Giá thị trường của bạn" với chọn level (luôn gửi `level`), n và cảnh báo "ít dữ liệu" khi `low_confidence`; so với `salary_expect_min` của profile.
-- **Acceptance:** [ ] Playwright với API mock hiển thị đúng P25/P50/P75 và n · [ ] `low_confidence` → cảnh báo · [ ] `ui-reviewer` APPROVE
+- **Acceptance:** [x] Playwright với API mock hiển thị đúng P25/P50/P75 và n · [x] `low_confidence` → cảnh báo · [x] `ui-reviewer` APPROVE
+
+### T-027c · Tương phản badge "Cân nhắc" (phát hiện khi làm T-027b)
+- **Status:** todo · **Owner:** agent · **Deps:** T-015 · **Size:** XS
+- **Làm:** `scoreBand` (`frontend/src/lib/format.ts`) dùng `text-warning` trên nền sáng (~2,6:1 < 4,5:1, ui-spec 3). Đổi chữ sang `text-foreground` trên nền `bg-warning/15` như badge "Ít dữ liệu" ở trang Lương.
+- **Acceptance:** [ ] Badge "Cân nhắc" đạt ≥ 4,5:1 ở light và dark (ảnh Playwright Inbox)
 
 ### T-028 · Trang Hôm nay + Tiến độ của tôi (KPI)
 - **Status:** todo · **Owner:** agent · **Deps:** T-025, T-027 · **Size:** M

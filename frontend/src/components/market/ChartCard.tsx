@@ -12,6 +12,8 @@ interface ChartCardProps {
   state: { isPending: boolean; isError: boolean; refetch: () => unknown };
   skeletonClassName?: string;
   className?: string;
+  /** Điều khiển cạnh tiêu đề (vd. chọn level): vẫn hiện khi thẻ đang tải/lỗi để đổi được lựa chọn. */
+  action?: ReactNode;
   children: ReactNode;
 }
 
@@ -21,6 +23,7 @@ export function ChartCard({
   state,
   skeletonClassName = "h-48",
   className,
+  action,
   children,
 }: ChartCardProps) {
   const titleId = useId();
@@ -36,7 +39,12 @@ export function ChartCard({
     body = (
       <div role="alert" className="flex flex-col items-start gap-2 text-sm">
         <span>Không tải được biểu đồ này.</span>
-        <Button variant="outline" size="sm" onClick={() => void state.refetch()}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-10 sm:h-9"
+          onClick={() => void state.refetch()}
+        >
           <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
           Thử lại
         </Button>
@@ -54,6 +62,7 @@ export function ChartCard({
         </h2>
         {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
       </div>
+      {action}
       {body}
     </section>
   );
