@@ -1,0 +1,26 @@
+CÔNG TY CỔ PHẦN CÔNG NGHỆ ABC TUYỂN DỤNG
+Vị trí: Lập trình viên Backend Node.js (Middle)
+Địa điểm: Tầng 8, tòa nhà XYZ, Cầu Giấy, Hà Nội
+Hình thức: Toàn thời gian, làm việc tại văn phòng
+
+MÔ TẢ CÔNG VIỆC
+- Phát triển và bảo trì các dịch vụ backend cho nền tảng thương mại điện tử (NestJS, TypeScript).
+- Thiết kế API RESTful, tối ưu truy vấn PostgreSQL và Redis.
+- Viết unit test, tham gia review code cùng team.
+- Phối hợp với team Frontend (React) và QA để phát hành tính năng mỗi 2 tuần.
+
+YÊU CẦU
+- Tối thiểu 2 năm kinh nghiệm với Node.js.
+- Thành thạo TypeScript, Express hoặc NestJS.
+- Có kinh nghiệm với PostgreSQL, Redis, Docker.
+- Ưu tiên ứng viên biết RabbitMQ/Kafka, đã làm việc với AWS.
+- Đọc hiểu tài liệu tiếng Anh tốt.
+
+QUYỀN LỢI
+- Mức lương: 25 - 35 triệu VND (gross), review lương 2 lần/năm.
+- Thưởng tháng 13, thưởng dự án.
+- Đóng BHXH full lương, bảo hiểm sức khoẻ PVI.
+- 12 ngày phép/năm, du lịch công ty hằng năm.
+
+Cách ứng tuyển: gửi CV về email tuyendung@example.com, tiêu đề "[Backend Node.js] - Họ tên".
+Hạn nộp hồ sơ: 31/12/2026.

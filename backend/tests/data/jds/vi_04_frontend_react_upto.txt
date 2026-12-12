@@ -1,0 +1,26 @@
+NGÂN HÀNG TMCP (giấu tên) - KHỐI CÔNG NGHỆ
+Tuyển Chuyên viên phát triển Frontend (ReactJS) - Senior
+
+Nơi làm việc: Hoàn Kiếm, Hà Nội
+Số lượng: 02
+
+Nhiệm vụ chính
+1. Phát triển ứng dụng ngân hàng số trên nền web (React 18, TypeScript, Vite).
+2. Xây dựng thư viện component dùng chung, đảm bảo khả năng truy cập (a11y).
+3. Tối ưu hiệu năng: lazy loading, code splitting, đo Core Web Vitals.
+4. Hướng dẫn thành viên junior, review merge request.
+
+Yêu cầu
+1. Tốt nghiệp đại học chuyên ngành CNTT hoặc tương đương.
+2. Tối thiểu 5 năm kinh nghiệm frontend, trong đó 3 năm với React.
+3. Thành thạo TanStack Query, React Hook Form, Tailwind CSS.
+4. Có kinh nghiệm viết test với Vitest/Jest, Playwright.
+5. Hiểu biết về bảo mật web (XSS, CSRF, CSP) là bắt buộc.
+
+Chế độ
+- Thu nhập: lên đến 45 triệu/tháng (gross), lương tháng 13, 14.
+- Thưởng hiệu quả kinh doanh theo quý.
+- Gói bảo hiểm sức khoẻ cao cấp cho bản thân và người thân.
+- Vay ưu đãi theo chính sách nội bộ.
+
+Hồ sơ gửi về: tuyendung.khoicongnghe@example.com trước ngày 15/01/2027.

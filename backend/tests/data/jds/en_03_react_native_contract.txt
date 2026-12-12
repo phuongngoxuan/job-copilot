@@ -1,0 +1,25 @@
+Contract: React Native Developer (6 months, possible extension)
+
+Client: a European health-tech startup (name disclosed after the first interview)
+Location: Fully remote, must overlap 4 hours with CET (Central European Time)
+
+Scope of work
+- Build new screens for a patient companion app using React Native and Expo.
+- Integrate with a GraphQL API and offline storage.
+- Implement push notifications and deep links on iOS and Android.
+- Write component tests and help set up end-to-end tests with Detox.
+
+Must have
+- 3+ years of React Native in production apps published on the stores.
+- TypeScript, React Query or Apollo Client.
+- Experience with accessibility on mobile.
+
+Nice to have
+- Experience with healthcare data rules (GDPR, HIPAA).
+- Native module development in Swift or Kotlin.
+
+Rate
+- 25 - 35 USD per hour, invoiced monthly, about 160 hours per month.
+- Equipment not provided; you work with your own laptop.
+
+Process: 30-minute intro call, 90-minute live coding, final call with the CTO.

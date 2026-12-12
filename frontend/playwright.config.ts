@@ -7,6 +7,10 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
+  // Mỗi lần `snap` reload trang 4 lần (2 viewport × 2 theme). Trên máy yếu, lần đầu Vite
+  // dev server phải compile cả app nên `goto` đầu tiên có thể mất > 30s (mặc định).
+  // Đặt global (không theo từng spec) vì spec nào chạy đầu tiên cũng gặp lần compile đó.
+  timeout: 120_000,
   reporter: [["list"]],
   use: {
     baseURL: "http://localhost:5173",

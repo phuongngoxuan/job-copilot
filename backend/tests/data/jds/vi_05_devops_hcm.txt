@@ -1,0 +1,23 @@
+Tuyển gấp DevOps Engineer - TP. Hồ Chí Minh (Quận 7)
+
+Mô tả
+Công ty fintech cần tuyển DevOps để vận hành hạ tầng thanh toán chạy 24/7.
+- Quản lý cụm Kubernetes trên AWS (EKS), viết Terraform.
+- Xây dựng CI/CD bằng GitHub Actions, ArgoCD.
+- Giám sát hệ thống với Prometheus, Grafana, cảnh báo qua Slack.
+- Trực sự cố theo lịch luân phiên (có phụ cấp).
+
+Yêu cầu
+- 3 năm kinh nghiệm DevOps/SRE.
+- Thành thạo Linux, Docker, Kubernetes, Helm.
+- Biết lập trình Python hoặc Go để viết công cụ nội bộ.
+- Có chứng chỉ AWS là lợi thế.
+
+Quyền lợi
+- Lương 30 - 50 triệu VND NET.
+- Phụ cấp trực sự cố 500.000 đ/ca.
+- Thưởng Tết tối thiểu 1 tháng lương.
+- Khám sức khoẻ định kỳ, teambuilding 2 lần/năm.
+
+Lưu ý: vị trí làm việc 100% tại văn phòng TP. Hồ Chí Minh, không hỗ trợ làm từ xa.
+Nộp hồ sơ: careers@example.com

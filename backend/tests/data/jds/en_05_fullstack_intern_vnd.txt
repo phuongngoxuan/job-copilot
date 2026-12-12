@@ -1,0 +1,23 @@
+Fullstack Developer Intern (Node.js / React) - Hanoi
+
+Who we are
+A small product studio (25 people) in Hai Ba Trung district, Hanoi, building booking software for clinics and spas.
+
+What you will learn and do
+- Ship small features end to end: React UI, Node.js API, PostgreSQL schema changes.
+- Pair-program with a senior engineer every day.
+- Write unit tests and fix bugs reported by customers.
+- Join sprint planning and demo your work every two weeks.
+
+Requirements
+- Final-year student or fresh graduate in Computer Science or related fields.
+- Basic knowledge of JavaScript, HTML, CSS, and Git.
+- Built at least one personal project (please share the GitHub link).
+- Able to work at least 4 days per week for 3 months.
+
+Allowance and benefits
+- Monthly allowance: 5,000,000 - 8,000,000 VND, depending on availability.
+- Chance to become a full-time Junior Developer after the internship.
+- Free lunch, flexible start time between 8:00 and 9:30.
+
+Send your CV to internship@example.com. We reply to every applicant within 5 working days.
