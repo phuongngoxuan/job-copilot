@@ -18,7 +18,12 @@ import {
 import { useInboxShortcuts } from "@/hooks/useInboxShortcuts";
 import { useJob, useJobs, useReanalyzeJobs, useSetJobStatus } from "@/hooks/useJobs";
 import { useShell } from "@/hooks/useShell";
-import type { InboxLocationState, JobStatus, JobSummary } from "@/types/job";
+import type {
+  InboxLocationState,
+  JobDetailLocationState,
+  JobStatus,
+  JobSummary,
+} from "@/types/job";
 
 // Nút nhỏ (32px) đủ cho chuột, nhưng trên mobile cần vùng chạm ≥ 40px.
 const TAP = "h-10 md:h-8";
@@ -129,8 +134,11 @@ export function InboxPage() {
       prev: () => moveActive(-1),
       save: () => triageActive("saved"),
       ignore: () => triageActive("ignored"),
+      // ui-spec 4.2: click dòng → panel xem nhanh; Enter → trang chi tiết đầy đủ (T-017).
       open: () => {
-        if (jobs.some((j) => j.id === activeId)) setPanelId(activeId);
+        if (activeId === null || !jobs.some((j) => j.id === activeId)) return;
+        const state: JobDetailLocationState = { inboxSearch: location.search };
+        navigate(`/jobs/${activeId}`, { state });
       },
     },
     // Panel đang mở thì phím thuộc về panel (Esc đóng, Tab trong panel) — tránh J/K chạy ngầm.
@@ -281,7 +289,7 @@ export function InboxPage() {
     <div className="flex h-full flex-col gap-4">
       <p className="hidden text-sm text-muted-foreground md:block">
         Phím tắt: <kbd className="font-mono">J</kbd>/<kbd className="font-mono">K</kbd> di chuyển ·{" "}
-        <kbd className="font-mono">Enter</kbd> xem · <kbd className="font-mono">S</kbd> lưu ·{" "}
+        <kbd className="font-mono">Enter</kbd> mở chi tiết · <kbd className="font-mono">S</kbd> lưu ·{" "}
         <kbd className="font-mono">X</kbd> bỏ qua
       </p>
       <JobFilterBar

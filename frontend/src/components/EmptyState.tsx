@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 
@@ -8,6 +9,8 @@ interface EmptyStateProps {
   description: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** Thay cho actionLabel/onAction khi hành động là link (mở được tab mới), vd. "Về Inbox". */
+  action?: ReactNode;
 }
 
 // ui-spec mục 3: "không bao giờ để màn hình trống vô nghĩa" — icon + 1 câu + nút hành động.
@@ -17,6 +20,7 @@ export function EmptyState({
   description,
   actionLabel,
   onAction,
+  action,
 }: EmptyStateProps) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border px-6 py-16 text-center">
@@ -28,6 +32,7 @@ export function EmptyState({
           {actionLabel}
         </Button>
       ) : null}
+      {action ? <div className="mt-2">{action}</div> : null}
     </div>
   );
 }

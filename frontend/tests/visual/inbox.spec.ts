@@ -32,7 +32,7 @@ test("lọc theo kỹ năng, reload vẫn giữ bộ lọc", async ({ page }) =>
   await expect(page.getByRole("table").getByText("Senior Node.js Developer")).toHaveCount(0);
 });
 
-test("J/K di chuyển dòng, Enter mở panel chi tiết, S lưu", async ({ page }) => {
+test("J/K di chuyển dòng, Enter mở trang chi tiết đầy đủ", async ({ page }) => {
   await mockJobsApi(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/jobs");
@@ -46,7 +46,33 @@ test("J/K di chuyển dòng, Enter mở panel chi tiết, S lưu", async ({ page
     "Backend Engineer (Python)",
   );
 
+  // ui-spec 4.2: click dòng → panel; Enter → chi tiết đầy đủ /jobs/:id (T-017).
   await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/jobs\/1$/);
+  await expect(page.getByRole("heading", { name: "Backend Engineer (Python)" })).toBeVisible();
+});
+
+test("từ Inbox đã lọc mở chi tiết, link ← Inbox quay về đúng bộ lọc", async ({ page }) => {
+  await mockJobsApi(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/jobs?skill=kafka");
+  await waitForRows(page);
+
+  await page.keyboard.press("j");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/jobs\/1$/);
+  // Trong <main>: sidebar cũng có link tên "Inbox" (link trơn /jobs).
+  await page.getByRole("main").getByRole("link", { name: "Inbox", exact: true }).click();
+  await expect(page).toHaveURL(/\/jobs\?skill=kafka$/);
+});
+
+test("click dòng mở panel chi tiết, S lưu", async ({ page }) => {
+  await mockJobsApi(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/jobs");
+  await waitForRows(page);
+
+  await page.getByRole("table").getByText("Backend Engineer (Python)").click();
   const panel = page.getByRole("dialog");
   await expect(panel).toBeVisible();
   await expect(panel.getByRole("heading", { name: "Backend Engineer (Python)" })).toBeVisible();
@@ -71,8 +97,7 @@ test("lọc chưa xử lý: Lưu trong panel thì panel đóng và phím tắt v
   await page.goto("/jobs?new=1");
   await waitForRows(page);
 
-  await page.keyboard.press("j");
-  await page.keyboard.press("Enter");
+  await page.getByRole("table").getByText("Backend Engineer (Python)").click();
   const panel = page.getByRole("dialog");
   await panel.getByRole("button", { name: "Lưu" }).click();
   // JD đã lưu rời khỏi danh sách "chưa xử lý" → panel tự đóng.

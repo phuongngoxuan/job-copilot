@@ -185,11 +185,12 @@
   - [x] Playwright: dán text → thấy JD mới ở đầu Inbox; URL lỗi → thông báo gợi ý dán text
 
 ### T-017 · UI Chi tiết JD
-- **Status:** todo · **Owner:** agent · **Deps:** T-015 · **Size:** M
+- **Status:** review (PR #16) · **Owner:** agent · **Deps:** T-015 · **Size:** M
 - **Làm:** ui-spec 4.4 (phần điểm thành phần hiển thị "—" cho tới khi có scoring).
 - **Acceptance:**
-  - [ ] Red flag hover thấy trích dẫn; JD gốc thu gọn/mở; nút trạng thái hoạt động
-  - [ ] `ui-reviewer` APPROVE
+  - [x] Red flag hover thấy trích dẫn; JD gốc thu gọn/mở; nút trạng thái hoạt động
+  - [x] `ui-reviewer` APPROVE
+- **Ghi chú:** chưa có ✓/✗ kỹ năng (cần profile T-020), lịch sử trạng thái đầy đủ (T-024), nút Đã apply/Chuẩn bị PV/Mock PV, khối "Phân tích phù hợp" (T-023). Dialog Thêm JD vẫn về Inbox (acceptance T-016).
 
 ---
 

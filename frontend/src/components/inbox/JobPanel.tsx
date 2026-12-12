@@ -1,21 +1,16 @@
-import {
-  AlertTriangle,
-  Bookmark,
-  CheckCircle2,
-  ExternalLink,
-  EyeOff,
-  RefreshCw,
-} from "lucide-react";
+import { Bookmark, ExternalLink, EyeOff, Maximize2, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
+import { Link, useLocation } from "react-router-dom";
 
 import { JobSalary } from "@/components/inbox/JobSalary";
 import { jobTitle, labelOf, LEVEL_LABELS, WORK_MODE_LABELS } from "@/components/inbox/labels";
 import { ScoreBadge } from "@/components/inbox/ScoreBadge";
 import { SkillTags } from "@/components/inbox/SkillTags";
+import { FlagList } from "@/components/job-detail/FlagList";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { formatFullDate, scoreBand } from "@/lib/format";
-import type { JobStatus, JobSummary } from "@/types/job";
+import type { JobDetailLocationState, JobStatus, JobSummary } from "@/types/job";
 
 interface Props {
   job: JobSummary | null;
@@ -34,25 +29,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function FlagList({ items, tone }: { items: string[]; tone: "red" | "green" }) {
-  const Icon = tone === "red" ? AlertTriangle : CheckCircle2;
-  const color = tone === "red" ? "text-destructive" : "text-success";
-  return (
-    <ul className="flex flex-col gap-1.5 text-sm">
-      {items.map((item, i) => (
-        // LLM có thể trả 2 flag trùng chữ → key kèm vị trí.
-        <li key={`${i}-${item}`} className="flex gap-2">
-          <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${color}`} aria-hidden="true" />
-          <span>{item}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 // Panel chi tiết bên phải (ui-spec 4.2: Sheet 560px) — xem nhanh mà không rời Inbox.
-// Trang chi tiết đầy đủ /jobs/:id là T-017.
+// Trang chi tiết đầy đủ (JD gốc, điểm thành phần) ở /jobs/:id — nút "Xem đầy đủ".
 export function JobPanel({ job, onClose, onSetStatus, onReanalyze, busy }: Props) {
+  const location = useLocation();
   return (
     <Sheet open={job !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent
@@ -122,6 +102,15 @@ export function JobPanel({ job, onClose, onSetStatus, onReanalyze, busy }: Props
                   Phân tích lại
                 </Button>
               ) : null}
+              <Button size="sm" variant="ghost" asChild>
+                <Link
+                  to={`/jobs/${job.id}`}
+                  state={{ inboxSearch: location.search } satisfies JobDetailLocationState}
+                >
+                  <Maximize2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  Xem đầy đủ
+                </Link>
+              </Button>
               {job.source_url ? (
                 <Button size="sm" variant="ghost" asChild>
                   <a href={job.source_url} target="_blank" rel="noopener noreferrer">
