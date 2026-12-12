@@ -16,6 +16,9 @@ class Settings(BaseSettings):
 
     # Empty means "not configured": the app still boots and /health reports db="unconfigured".
     database_url: str = ""
+    # Dedicated test database (jobcopilot_test) so tests never touch dev data. Empty falls back
+    # to `database_url` — CI only sets DATABASE_URL (already pointed at jobcopilot_test there).
+    test_database_url: str = ""
 
     # Optional so the API can start (and tests run) without a key; the AI client checks it when used.
     anthropic_api_key: SecretStr = SecretStr("")

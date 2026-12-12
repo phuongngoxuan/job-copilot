@@ -68,12 +68,13 @@
   - [ ] Log dạng JSON một dòng (time, level, logger, msg, request_id)
 
 ### T-002 · Database, migration, docker-compose dev
-- **Status:** todo · **Owner:** agent · **Deps:** T-001 · **Size:** S
+- **Status:** review (PR #4) · **Owner:** agent · **Deps:** T-001 · **Size:** S
 - **Files:** `docker-compose.dev.yml`, `backend/app/db/{session,base}.py`, `backend/alembic/*`, `backend/tests/conftest.py`
 - **Làm:** image `pgvector/pgvector:pg16`; migration đầu bật extension `vector`. Fixture `db_session` dùng DB test riêng, mỗi test chạy trong transaction rollback. `/health` báo `db: ok|error`.
 - **Acceptance:**
-  - [ ] `docker compose -f docker-compose.dev.yml up -d` + `alembic upgrade head` chạy sạch; `downgrade -1` rồi `upgrade` lại được
-  - [ ] Test chứng minh 2 test liên tiếp không thấy dữ liệu của nhau
+  - [x] `docker compose -f docker-compose.dev.yml up -d` + `alembic upgrade head` chạy sạch; `downgrade -1` rồi `upgrade` lại được (verify trên Postgres native, máy này không chạy Docker)
+  - [x] Test chứng minh 2 test liên tiếp không thấy dữ liệu của nhau
+- **Ghi chú:** round 1 review: REQUEST_CHANGES (BLOCKER — test isolation không thực sự chứng minh được do fixture tự xoá bảng mỗi test). Đã sửa, round 2: APPROVE.
 
 ### T-003 · Khung frontend + design system nền
 - **Status:** todo · **Owner:** agent · **Deps:** T-000 · **Size:** M
