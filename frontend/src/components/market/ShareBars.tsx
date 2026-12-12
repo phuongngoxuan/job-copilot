@@ -26,7 +26,7 @@ interface ShareBarsProps {
  * không cần hover, màn hình hẹp tự xuống dòng, trình đọc màn hình đọc như một danh sách.
  */
 export function ShareBars({ label, items, scale = "max" }: ShareBarsProps) {
-  // Thang theo cột cao nhất, không theo 100%: top 1 chỉ 30% thì mọi bar vẫn đủ dài để so.
+  // "max": top 1 chỉ 30% thì mọi bar vẫn đủ dài để so. "whole": mốc 100% là hết ray.
   const max = scale === "whole" ? 1 : Math.max(...items.map((i) => i.share), 0);
   return (
     <ul aria-label={label} className="flex flex-col gap-2">
@@ -44,7 +44,10 @@ export function ShareBars({ label, items, scale = "max" }: ShareBarsProps) {
               <span className="ml-1.5 text-xs text-muted-foreground">{item.count} JD</span>
             </span>
           </div>
-          <div className="h-2 w-full" aria-hidden="true">
+          <div
+            className={cn("h-2 w-full", scale === "whole" && "rounded-sm bg-muted")}
+            aria-hidden="true"
+          >
             <div
               className={cn("h-full rounded-r-sm", item.barClassName)}
               style={{ width: max > 0 ? `${(item.share / max) * 100}%` : 0 }}
