@@ -3,6 +3,8 @@ import type {
   CategoryStats,
   LearnNext,
   MarketFilters,
+  MyMarketRate,
+  SalaryStats,
   SkillsStats,
   SkillTrend,
 } from "@/types/stats";
@@ -36,6 +38,17 @@ export function fetchCategory(
   signal?: AbortSignal,
 ): Promise<CategoryStats> {
   return apiRequest<CategoryStats>(`/api/stats/${kind}?${query(filters)}`, { signal });
+}
+
+export function fetchSalary(skill: string, signal?: AbortSignal): Promise<SalaryStats> {
+  const params = new URLSearchParams();
+  if (skill) params.set("skill", skill);
+  return apiRequest<SalaryStats>(`/api/stats/salary?${params}`, { signal });
+}
+
+export function fetchMyMarketRate(level: string, signal?: AbortSignal): Promise<MyMarketRate> {
+  const params = new URLSearchParams({ level });
+  return apiRequest<MyMarketRate>(`/api/stats/my-market-rate?${params}`, { signal });
 }
 
 export function fetchLearnNext(filters: MarketFilters, signal?: AbortSignal): Promise<LearnNext> {
