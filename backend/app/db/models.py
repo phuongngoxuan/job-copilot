@@ -1,12 +1,103 @@
 """ORM models. Each table mirrors docs/design.md section 6."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 
-from sqlalchemy import DateTime, Integer, Numeric, String, Text, func
+from sqlalchemy import (
+    CHAR,
+    CheckConstraint,
+    Computed,
+    Date,
+    DateTime,
+    Index,
+    Integer,
+    Numeric,
+    SmallInteger,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+
+JOB_STATUSES = ("new", "saved", "ignored")
+JOB_INGEST_STATUSES = ("pending", "done", "failed")
+
+# 'simple' (not 'english') because JDs mix Vietnamese and English: an English stemmer would
+# mangle Vietnamese words, and Postgres ships no Vietnamese config. Only immutable expressions
+# are allowed in a generated column, hence coalesce + `||` rather than concat_ws().
+JOB_SEARCH_TSV_EXPR = (
+    "to_tsvector('simple'::regconfig, "
+    "coalesce(title, '') || ' ' || coalesce(company, '') || ' ' || coalesce(raw_text, ''))"
+)
+
+
+def _in_check(column: str, values: tuple[str, ...]) -> str:
+    # Only ever called with the module constants above, never user input, so inlining is safe.
+    return f"{column} IN ({', '.join(repr(v) for v in values)})"
+
+
+class Job(Base):
+    """A job description (JD) and everything extracted from it — design.md 6.1.
+
+    Salaries are stored in million VND per month (int); conversion happens in code, never by the LLM.
+    """
+
+    __tablename__ = "jobs"
+    __table_args__ = (
+        # sha256 of the normalized text → duplicate JDs are rejected by the DB, not just by app code.
+        # Named explicitly so it matches migration 0004 and autogenerate sees no drift.
+        UniqueConstraint("content_hash", name="uq_jobs_content_hash"),
+        Index("ix_jobs_skills_required", "skills_required", postgresql_using="gin"),
+        Index("ix_jobs_search_tsv", "search_tsv", postgresql_using="gin"),
+        # DB-level guard as well as API validation: a typo'd status written by a script or a
+        # future service would otherwise silently drop the job out of every Inbox filter.
+        CheckConstraint(_in_check("status", JOB_STATUSES), name="ck_jobs_status"),
+        CheckConstraint(_in_check("ingest_status", JOB_INGEST_STATUSES), name="ck_jobs_ingest_status"),
+    )
+    # Fetch DB-generated values (status, created_at, search_tsv…) via RETURNING on flush: under
+    # AsyncSession, reading an unloaded attribute later would raise MissingGreenlet.
+    __mapper_args__ = {"eager_defaults": True}
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source: Mapped[str] = mapped_column(String(30))
+    source_url: Mapped[str | None] = mapped_column(Text)
+    raw_text: Mapped[str] = mapped_column(Text)
+    content_hash: Mapped[str] = mapped_column(CHAR(64))
+    title: Mapped[str | None] = mapped_column(Text)
+    company: Mapped[str | None] = mapped_column(Text)
+    location: Mapped[str | None] = mapped_column(Text)
+    work_mode: Mapped[str | None] = mapped_column(String(10))
+    level: Mapped[str | None] = mapped_column(String(15))
+    salary_min: Mapped[int | None] = mapped_column(Integer)
+    salary_max: Mapped[int | None] = mapped_column(Integer)
+    salary_currency: Mapped[str | None] = mapped_column(String(3))
+    salary_raw: Mapped[str | None] = mapped_column(Text)
+    years_exp_min: Mapped[int | None] = mapped_column(SmallInteger)
+    skills_required: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    skills_nice: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    company_type: Mapped[str | None] = mapped_column(String(15))
+    red_flags: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    green_flags: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    summary_vi: Mapped[str | None] = mapped_column(Text)
+    rule_score: Mapped[int | None] = mapped_column(SmallInteger)
+    ai_score: Mapped[int | None] = mapped_column(SmallInteger)
+    final_score: Mapped[int | None] = mapped_column(SmallInteger)
+    fit_analysis: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    extraction_ver: Mapped[str | None] = mapped_column(String(20))
+    posted_at: Mapped[date | None] = mapped_column(Date)
+    # Not in design 6.1's SQL but required by T-010: Inbox triage state and AI-ingest state
+    # (a JD is saved even when extraction fails, so it can be re-analyzed later — T-013).
+    status: Mapped[str] = mapped_column(String(10), server_default="new")
+    ingest_status: Mapped[str] = mapped_column(String(10), server_default="pending")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Generated column instead of a trigger: Postgres keeps it in sync on every INSERT/UPDATE
+    # with no extra code to maintain, and the app can never write a stale value into it.
+    search_tsv: Mapped[str | None] = mapped_column(TSVECTOR, Computed(JOB_SEARCH_TSV_EXPR, persisted=True))
 
 
 class AiCall(Base):
