@@ -144,11 +144,16 @@ test("đóng khi có thay đổi chưa lưu → hỏi trước khi bỏ", async 
   await waitForGrid(page);
   const editor = await openStory(page, /Giảm p95/);
   await editor.getByLabel("Task").fill("Đổi khác");
-  page.once("dialog", (dialog) => void dialog.dismiss());
+  const confirm = page.getByRole("dialog", { name: "Bỏ các thay đổi chưa lưu?" });
+
   await page.keyboard.press("Escape");
-  await expect(editor).toBeVisible();
-  page.once("dialog", (dialog) => void dialog.accept());
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "Huỷ" }).click();
+  await expect(confirm).toBeHidden();
+  await expect(editor.getByLabel("Task")).toHaveValue("Đổi khác");
+
   await editor.getByRole("button", { name: "Đóng", exact: true }).first().click();
+  await confirm.getByRole("button", { name: "Bỏ thay đổi" }).click();
   await expect(editor).toBeHidden();
 });
 

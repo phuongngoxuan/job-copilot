@@ -1,19 +1,11 @@
-import { AlertCircle, Loader2, Trash2 } from "lucide-react";
+import { AlertCircle, AlertTriangle, Loader2, Trash2 } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { TagInput } from "@/components/settings/TagInput";
 import { StoryReviewPanel } from "@/components/stories/StoryReviewPanel";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
@@ -59,7 +51,7 @@ export function StoryEditor({ open, story: liveStory, onClose, onCreated }: Prop
   const story = liveStory ?? lastStory;
   const [draft, setDraft] = useState<StoryDraft>(() => draftFromStory(story));
   const [errors, setErrors] = useState<StoryErrors>({});
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirm, setConfirm] = useState<"delete" | "discard" | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // So bản gửi đi để "abc" và "abc " không bị coi là đã sửa.
@@ -75,8 +67,8 @@ export function StoryEditor({ open, story: liveStory, onClose, onCreated }: Prop
 
   const requestClose = () => {
     // Story dài viết mất công: đóng nhầm (Esc, bấm nền) không được âm thầm mất nội dung.
-    if (dirty && !window.confirm("Bỏ các thay đổi chưa lưu?")) return;
-    onClose();
+    if (dirty) setConfirm("discard");
+    else onClose();
   };
 
   const submit = (event: FormEvent) => {
@@ -107,7 +99,7 @@ export function StoryEditor({ open, story: liveStory, onClose, onCreated }: Prop
     remove.mutate(story.id, {
       onSuccess: () => {
         toast.success("Đã xoá câu chuyện");
-        setConfirmDelete(false);
+        setConfirm(null);
         onClose();
       },
       onError: (error) => toast.error(`Không xoá được: ${error.message}`),
@@ -200,12 +192,17 @@ export function StoryEditor({ open, story: liveStory, onClose, onCreated }: Prop
               </div>
             ))}
 
+            {/* Quá dài: chữ vẫn màu foreground (chữ 12px màu warning trên nền sáng < 4.5:1),
+                chỉ icon mang màu cảnh báo. */}
             <p
               className={cn(
-                "text-xs tabular-nums",
-                words > WORD_LIMIT ? "text-warning" : "text-muted-foreground",
+                "flex items-center gap-1.5 text-xs tabular-nums",
+                words > WORD_LIMIT ? "font-medium text-foreground" : "text-muted-foreground",
               )}
             >
+              {words > WORD_LIMIT ? (
+                <AlertTriangle className="h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+              ) : null}
               Độ dài STAR: {words}/{WORD_LIMIT} từ (khoảng 2 phút nói)
             </p>
 
@@ -245,7 +242,7 @@ export function StoryEditor({ open, story: liveStory, onClose, onCreated }: Prop
                   type="button"
                   variant="ghost"
                   className="h-10 text-destructive hover:text-destructive md:h-9"
-                  onClick={() => setConfirmDelete(true)}
+                  onClick={() => setConfirm("delete")}
                 >
                   <Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   Xoá
@@ -267,31 +264,26 @@ export function StoryEditor({ open, story: liveStory, onClose, onCreated }: Prop
           </div>
         </form>
 
-        <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Xoá câu chuyện này?</DialogTitle>
-              <DialogDescription>
-                “{story?.title}” sẽ bị xoá vĩnh viễn và không dùng được khi chuẩn bị phỏng vấn.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="outline" className="h-10 md:h-9">
-                  Huỷ
-                </Button>
-              </DialogClose>
-              <Button
-                variant="destructive"
-                className="h-10 md:h-9"
-                disabled={remove.isPending}
-                onClick={deleteStory}
-              >
-                Xoá vĩnh viễn
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ConfirmDialog
+          open={confirm === "delete"}
+          onOpenChange={(next) => !next && setConfirm(null)}
+          title="Xoá câu chuyện này?"
+          description={`“${story?.title ?? ""}” sẽ bị xoá vĩnh viễn và không dùng được khi chuẩn bị phỏng vấn.`}
+          confirmLabel="Xoá vĩnh viễn"
+          busy={remove.isPending}
+          onConfirm={deleteStory}
+        />
+        <ConfirmDialog
+          open={confirm === "discard"}
+          onOpenChange={(next) => !next && setConfirm(null)}
+          title="Bỏ các thay đổi chưa lưu?"
+          description="Nội dung vừa sửa sẽ mất. Bấm Huỷ để quay lại và lưu."
+          confirmLabel="Bỏ thay đổi"
+          onConfirm={() => {
+            setConfirm(null);
+            onClose();
+          }}
+        />
       </SheetContent>
     </Sheet>
   );

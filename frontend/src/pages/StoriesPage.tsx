@@ -82,7 +82,8 @@ export function StoriesPage() {
 
   return (
     <div className="flex h-full flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* min-h = chiều cao nút: nút chỉ hiện khi đã có story, không để dòng này nhảy. */}
+      <div className="flex min-h-10 flex-wrap items-center justify-between gap-3 md:min-h-9">
         <p className="text-sm text-muted-foreground">
           Câu chuyện STAR dùng để chuẩn bị phỏng vấn.
         </p>
