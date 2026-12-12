@@ -9,6 +9,7 @@ freely and the next test (sharing the same tables) will never see it.
 import asyncio
 import sys
 from collections.abc import AsyncIterator, Iterator, Sequence
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -19,8 +20,8 @@ from alembic.config import Config as AlembicConfig
 from sqlalchemy import create_engine, text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession, create_async_engine
 
-from app.ai.client import LLMResponse, Usage
-from app.core.config import get_settings
+from app.ai.client import AIClient, LLMResponse, Usage
+from app.core.config import Settings, get_settings
 
 if sys.platform == "win32":
     # psycopg3's async mode cannot run on Windows' default ProactorEventLoop (this project's
@@ -196,3 +197,22 @@ class FakeLLM:
 @pytest.fixture
 def fake_llm() -> FakeLLM:
     return FakeLLM()
+
+
+@pytest.fixture
+def fake_ai_client(fake_llm: FakeLLM, db_session: AsyncSession) -> AIClient:
+    """A real AIClient (budget guard, cost log) whose transport is `fake_llm`, logging into db_session."""
+
+    @asynccontextmanager
+    async def session_factory() -> AsyncIterator[AsyncSession]:
+        yield db_session
+
+    async def no_sleep(_: float) -> None:
+        return None
+
+    return AIClient(
+        transport=fake_llm,
+        session_factory=session_factory,
+        settings=Settings(_env_file=None, usd_vnd_rate=26_000),
+        sleep=no_sleep,
+    )
