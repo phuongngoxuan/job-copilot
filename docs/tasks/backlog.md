@@ -308,9 +308,9 @@
 - **Acceptance:** [x] Mỗi KPI U1–U12 có số hoặc lý do (test service + API) · [x] Đổi status JD ghi đúng 1 event, gửi lại cùng status không ghi
 
 ### T-028b · Trang Hôm nay (`/`)
-- **Status:** todo · **Owner:** agent · **Deps:** T-028a · **Size:** S
+- **Status:** review (PR #27) · **Owner:** agent · **Deps:** T-028a · **Size:** S
 - **Làm:** ui-spec 4.1: 4 thẻ KPI (JD mới từ hôm qua, rất hợp ≥ 80, PV sắp tới, apply tuần này) click được → trang đã lọc; "Nên xem hôm nay" top 5 theo điểm (chưa có điểm → mới nhất), Lưu/Bỏ qua; "Việc cần làm" từ `applications.next_date` 7 ngày tới; "Kỹ năng thiếu hay gặp" từ `/api/stats/learn-next`. Thêm API nếu cần (vd. `GET /api/today`).
-- **Acceptance:** [ ] Playwright với API mock hiển thị đúng 4 KPI và danh sách · [ ] `ui-reviewer` APPROVE
+- **Acceptance:** [x] Playwright với API mock hiển thị đúng 4 KPI và danh sách · [x] `ui-reviewer` APPROVE
 
 ### T-028c · Trang Tiến độ của tôi (`/me`)
 - **Status:** todo · **Owner:** agent · **Deps:** T-028a · **Size:** S
