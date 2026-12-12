@@ -15,13 +15,14 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.extract import TASK as EXTRACT_TASK
 from app.db.models import AiCall, Application, ApplicationEvent, Job, JobStatusEvent
-from app.schemas.kpi import KpiItem, KpiReason, Kpis, KpiUnit
+from app.schemas.kpi import KpiItem, KpiKey, KpiReason, Kpis, KpiUnit
 from app.services import application_service, salary_stats_service
 from app.services.stats_service import VN_TZ, vn_today, window_start
 
@@ -102,16 +103,11 @@ async def _triage_time(session: AsyncSession, window: _Window) -> KpiItem:
     The backlog's definition (arrival → decision), not "opened → decision": the app does not
     record when a JD is opened. No target: design compares against a baseline measured by hand.
     """
-    first = (
-        select(JobStatusEvent.job_id, func.min(JobStatusEvent.created_at).label("decided_at"))
-        .where(JobStatusEvent.from_status == "new")
-        .group_by(JobStatusEvent.job_id)
-        .subquery()
-    )
+    first = _first_decisions()
     rows = await session.execute(
-        select(first.c.decided_at, Job.created_at)
+        select(first.c.created_at, Job.created_at)
         .join(Job, Job.id == first.c.job_id)
-        .where(first.c.decided_at >= window.start, first.c.decided_at < window.stop)
+        .where(first.c.created_at >= window.start, first.c.created_at < window.stop)
     )
     points = [(decided, (decided - created).total_seconds()) for decided, created in rows.all()]
     values = [v for _, v in points]
@@ -127,13 +123,16 @@ async def _triage_time(session: AsyncSession, window: _Window) -> KpiItem:
 
 
 async def _suggestion_agreement(session: AsyncSession, window: _Window) -> KpiItem:
-    """U2: share of triage decisions that match the should_apply suggestion shown at the time."""
+    """U2: share of triage decisions that match the should_apply suggestion shown at the time.
+
+    Same "first decision per JD" as U1: an undo and re-decide must not count one JD twice.
+    """
+    first = _first_decisions()
     rows = await session.execute(
-        select(JobStatusEvent.created_at, JobStatusEvent.to_status, JobStatusEvent.suggested_apply).where(
-            JobStatusEvent.from_status == "new",
-            JobStatusEvent.suggested_apply.is_not(None),
-            JobStatusEvent.created_at >= window.start,
-            JobStatusEvent.created_at < window.stop,
+        select(first.c.created_at, first.c.to_status, first.c.suggested_apply).where(
+            first.c.suggested_apply.is_not(None),
+            first.c.created_at >= window.start,
+            first.c.created_at < window.stop,
         )
     )
     points = [(at, 1.0 if (to == "saved") == suggested else 0.0) for at, to, suggested in rows.all()]
@@ -209,7 +208,11 @@ async def _active_days(session: AsyncSession, window: _Window, end: date) -> Kpi
 
 
 async def _contact_rate(session: AsyncSession) -> KpiItem:
-    """U6: share of sent applications that got a reply (reached screening or later)."""
+    """U6: share of sent applications that got a reply (reached screening or later).
+
+    `met` checks the rate only; design's second target (≥ 40 applications) is `sample_size`,
+    which the UI shows next to it — a 20 % rate after 5 applications is a real (early) result.
+    """
     funnel = await application_service.get_funnel(session)
     reached = {stage.status: stage.reached for stage in funnel.stages}
     applied, contacted = reached["applied"], reached["screening"]
@@ -287,7 +290,7 @@ async def _extract_latency(session: AsyncSession, window: _Window) -> KpiItem:
 
 
 def _item(
-    key: str,
+    key: KpiKey,
     unit: KpiUnit,
     target: float | None,
     *,
@@ -316,7 +319,7 @@ def _item(
     )
 
 
-def _not_tracked(key: str, unit: KpiUnit, target: float, *, lower_is_better: bool = False) -> KpiItem:
+def _not_tracked(key: KpiKey, unit: KpiUnit, target: float, *, lower_is_better: bool = False) -> KpiItem:
     return KpiItem(
         key=key,
         value=None,
@@ -328,6 +331,27 @@ def _not_tracked(key: str, unit: KpiUnit, target: float, *, lower_is_better: boo
         reason="not_tracked",
         weekly=[],
     )
+
+
+def _first_decisions() -> Any:
+    """Each JD's first triage event out of "new" (row number 1 per job, earliest first)."""
+    rank = (
+        func.row_number()
+        .over(partition_by=JobStatusEvent.job_id, order_by=(JobStatusEvent.created_at, JobStatusEvent.id))
+        .label("rank")
+    )
+    ranked = (
+        select(
+            JobStatusEvent.job_id,
+            JobStatusEvent.created_at,
+            JobStatusEvent.to_status,
+            JobStatusEvent.suggested_apply,
+            rank,
+        )
+        .where(JobStatusEvent.from_status == "new")
+        .subquery()
+    )
+    return select(ranked).where(ranked.c.rank == 1).subquery()
 
 
 def _week_of(ts: datetime) -> date:

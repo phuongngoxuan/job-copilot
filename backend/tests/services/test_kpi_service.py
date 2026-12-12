@@ -156,6 +156,22 @@ async def test_suggestion_agreement(db_session: AsyncSession) -> None:
     assert item.met is True
 
 
+async def test_suggestion_agreement_counts_only_first_decision_per_jd(db_session: AsyncSession) -> None:
+    for _ in range(4):
+        job = await _job(db_session, _at(TODAY, 8))
+        await _decide(db_session, job, _at(TODAY, 9), "saved", suggested_apply=True)
+    # Agreed, undone (saved → new), then re-decided against the suggestion: one JD, one decision.
+    job = await _job(db_session, _at(TODAY, 8))
+    await _decide(db_session, job, _at(TODAY, 9), "saved", suggested_apply=True)
+    await _decide(db_session, job, _at(TODAY, 9, 1), "new", from_status="saved", suggested_apply=True)
+    await _decide(db_session, job, _at(TODAY, 9, 2), "ignored", suggested_apply=True)
+
+    item = (await _kpis(db_session))["U2"]
+
+    assert item.sample_size == 5
+    assert item.value == 1.0
+
+
 async def test_missed_good_jobs_share(db_session: AsyncSession) -> None:
     for score in (40, 70, 80, 90, 60):
         job = await _job(db_session, _at(TODAY), final_score=score)
@@ -191,6 +207,44 @@ async def test_active_days_counts_distinct_days_of_user_actions(db_session: Asyn
     assert item.met is False
     assert item.weekly[-1] == 2  # Wed 9 and Thu 10 Dec
     assert item.weekly[-2] == 2  # Thu 3 and Fri 4 Dec
+
+
+async def test_active_days_counts_url_jobs_and_application_moves(db_session: AsyncSession) -> None:
+    await _job(db_session, _at(TODAY - timedelta(days=1)), source="url")
+    job = await _job(db_session, _at(TODAY - timedelta(days=30)))
+    # A day on which the user only dragged a Kanban card still counts as a day of use.
+    db_session.add(
+        Application(
+            job_id=job.id,
+            status="applied",
+            events=[
+                ApplicationEvent(
+                    from_status=None, to_status="applied", created_at=_at(TODAY - timedelta(days=3))
+                )
+            ],
+        )
+    )
+    await db_session.flush()
+
+    item = (await _kpis(db_session))["U5"]
+
+    assert item.value == 2
+
+
+async def test_vietnam_midnight_decides_month_and_week(db_session: AsyncSession) -> None:
+    # 00:30 on 1 Dec in Hà Nội is still 30 Nov in UTC: it belongs to December and to the week of
+    # Mon 30 Nov. Sunday 6 Dec 23:30 in Hà Nội is still that same week, not the week of 7 Dec.
+    for at, cost in ((_at(date(2026, 12, 1), 0, 30), "1.0"), (_at(date(2026, 12, 6), 23, 30), "2.0")):
+        db_session.add(
+            AiCall(task="extract_jd", model="m", success=True, cost_usd=Decimal(cost), created_at=at)
+        )
+    await db_session.flush()
+
+    item = (await _kpis(db_session))["U10"]
+
+    assert item.value == 3.0
+    assert item.weekly[-2] == 3.0
+    assert item.weekly[-1] == 0
 
 
 async def test_contact_rate_from_funnel(db_session: AsyncSession) -> None:
