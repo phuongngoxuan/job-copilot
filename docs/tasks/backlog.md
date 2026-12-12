@@ -263,9 +263,19 @@
 - **Acceptance:** [ ] Bấm nút → thẻ xuất hiện ở Tracker (Playwright) · [ ] 409 hiển thị trạng thái đã theo dõi
 
 ### T-026 · API thống kê + UI Thị trường
-- **Status:** todo · **Owner:** agent · **Deps:** T-013 · **Size:** M
+- **Status:** tách thành T-026a → T-026b (PR < 400 dòng) · **Owner:** agent · **Deps:** T-013 · **Size:** M
 - **Làm:** `/api/stats/skills`, `/skills/trend`, `/work-mode`, `/company-type`, `/ai-cost`. UI ui-spec 4.6 + thẻ "Nên học tiếp".
 - **Acceptance:** [ ] Test SQL với dữ liệu seed cho kết quả biết trước · [ ] `ui-reviewer` APPROVE
+
+### T-026a · API thống kê thị trường + chi phí AI
+- **Status:** review (PR #22) · **Owner:** agent · **Deps:** T-013 · **Size:** S
+- **Làm:** `/api/stats/skills` (top 20, `owned`), `/skills/trend` (≤ 5 kỹ năng), `/work-mode`, `/company-type`, `/learn-next` (thẻ "Nên học tiếp"), `/ai-cost`. Lọc `weeks` (tuần lịch giờ VN) + `role` (chữ trong tiêu đề); chỉ đếm JD trích xuất thành công.
+- **Acceptance:** [x] Test SQL với dữ liệu seed cho kết quả biết trước
+
+### T-026b · UI Thị trường (`/market`)
+- **Status:** todo · **Owner:** agent · **Deps:** T-026a · **Size:** S
+- **Làm:** ui-spec 4.6 dùng API của T-026a: lọc 4/8/12 tuần + vai trò; bar ngang top 20 (màu khác cho kỹ năng đã có); line xu hướng 5 kỹ năng; donut work mode; bar loại công ty; thẻ "Nên học tiếp" (`high_score_share` null → "chưa có JD điểm ≥ 65").
+- **Acceptance:** [ ] Playwright với API mock hiển thị đúng số · [ ] `ui-reviewer` APPROVE
 
 ### T-027 · Lương thị trường + "Giá của bạn"
 - **Status:** todo · **Owner:** agent · **Deps:** T-026, T-020 · **Size:** M
