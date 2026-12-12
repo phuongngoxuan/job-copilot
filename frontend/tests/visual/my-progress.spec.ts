@@ -68,7 +68,7 @@ test("U6 hiện thêm số apply / 40, U8 ghi mọi level", async ({ page }) => 
   await waitForPage(page);
   await expect(card(page, /Phễu ứng tuyển/)).toContainText("12/40 apply");
   await expect(card(page, /Phễu ứng tuyển/)).toContainText("25%");
-  await expect(card(page, /Giá trị thị trường/)).toContainText("mọi level");
+  await expect(card(page, /Biết giá trị thị trường/)).toContainText("mọi level");
 });
 
 test("lỗi tải → Thử lại gọi lại API", async ({ page }) => {
