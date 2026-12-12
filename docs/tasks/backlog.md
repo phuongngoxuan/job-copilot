@@ -77,13 +77,13 @@
 - **Ghi chú:** round 1 review: REQUEST_CHANGES (BLOCKER — test isolation không thực sự chứng minh được do fixture tự xoá bảng mỗi test). Đã sửa, round 2: APPROVE.
 
 ### T-003 · Khung frontend + design system nền
-- **Status:** todo · **Owner:** agent · **Deps:** T-000 · **Size:** M
+- **Status:** review (PR #5) · **Owner:** agent · **Deps:** T-000 · **Size:** M
 - **Files:** `frontend/**`
 - **Làm:** Vite + React 18 + TS strict; Tailwind; shadcn/ui init với token theo `ui-spec.md` mục 2 (light + dark); font Be Vietnam Pro; react-router; TanStack Query; sonner; lucide. Layout shell (sidebar + topbar) theo ui-spec mục 3, các trang rỗng có empty state. Theme toggle. Scripts: `dev`, `build`, `lint`, `typecheck`, `test` (vitest), Playwright config + `tests/visual/shell.spec.ts` chụp 4 ảnh. Proxy `/api` → backend.
 - **Acceptance:**
-  - [ ] Sidebar đủ mục ui-spec 3; điều hướng được; thu gọn được; mobile thành drawer
-  - [ ] Light/dark đúng token; không có mã màu hex trong `src/**/*.tsx`
-  - [ ] lint, typecheck, test, build pass; `ui-reviewer` APPROVE 4 ảnh shell
+  - [x] Sidebar đủ mục ui-spec 3; điều hướng được; thu gọn được; mobile thành drawer
+  - [x] Light/dark đúng token; không có mã màu hex trong `src/**/*.tsx`
+  - [x] lint, typecheck, test, build pass; `ui-reviewer` APPROVE 4 ảnh shell
 
 ### T-004 · AI client wrapper + nhật ký chi phí
 - **Status:** todo · **Owner:** agent · **Deps:** T-002 · **Size:** M
