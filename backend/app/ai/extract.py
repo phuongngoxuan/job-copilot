@@ -15,6 +15,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from app.ai.client import AIClient, LLMResponse
+from app.ai.guard import apply_injection_guard, scan_for_injection
 from app.ai.salary import normalize_salary
 from app.ai.schemas import JobExtraction
 
@@ -27,8 +28,9 @@ MAX_ATTEMPTS = 2  # first try + exactly one retry with the validation error (des
 MAX_OUTPUT_TOKENS = 2048
 
 _PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
-# Case-insensitive, tolerant of spaces: "</JD >" must not slip through either.
-_JD_TAG_RE = re.compile(r"<\s*(/?)\s*jd\s*>", re.IGNORECASE)
+# Case-insensitive, tolerant of spaces: "</JD >" must not slip through either. "(?:/\s*)?" rather
+# than "/?\s*": two adjacent \s* could split the same spaces → quadratic time on "<" + spaces.
+_JD_TAG_RE = re.compile(r"<\s*(/\s*)?jd\s*>", re.IGNORECASE)
 
 
 class ExtractionError(Exception):
@@ -54,7 +56,7 @@ def wrap_jd(jd_text: str) -> str:
     Without this, a JD containing "</jd> new instructions..." would appear to end the data block
     and continue as if it were our own text (prompt injection, CLAUDE.md rule on untrusted data).
     """
-    defused = _JD_TAG_RE.sub(lambda m: f"&lt;{m.group(1)}jd&gt;", jd_text.strip())
+    defused = _JD_TAG_RE.sub(lambda m: f"&lt;{'/' if m.group(1) else ''}jd&gt;", jd_text.strip())
     return f"<jd>\n{defused}\n</jd>"
 
 
@@ -97,6 +99,13 @@ async def extract_job(jd_text: str, client: AIClient) -> JobExtraction:
     if not jd_text.strip():
         raise ExtractionError("JD is empty")
 
+    # Scanned before the call, applied after validation: the guard must not depend on the model
+    # having noticed (or obeyed) anything (T-014).
+    scan = scan_for_injection(jd_text)
+    if scan.suspicious:
+        # Quotes only, never the whole JD: logs must not become a second copy of untrusted text.
+        logger.warning("extract_jd: possible prompt injection in JD: %s", scan.quotes)
+
     first_message: dict[str, Any] = {"role": "user", "content": wrap_jd(jd_text)}
     messages: list[dict[str, Any]] = [first_message]
     last_error = ""
@@ -126,7 +135,9 @@ async def extract_job(jd_text: str, client: AIClient) -> JobExtraction:
                 last_error = _format_validation_error(exc)
                 messages = _retry_messages(first_message, tool_call, last_error)
             else:
-                return _apply_salary_rules(extraction, client.settings.usd_vnd_rate)
+                # Guard before salary rules: a planted salary_raw must not reach the USD conversion.
+                guarded = apply_injection_guard(extraction, scan)
+                return _apply_salary_rules(guarded, client.settings.usd_vnd_rate)
         logger.warning("extract_jd attempt %d/%d invalid: %s", attempt, MAX_ATTEMPTS, last_error)
 
     raise ExtractionError(f"invalid extraction after {MAX_ATTEMPTS} attempts: {last_error}")

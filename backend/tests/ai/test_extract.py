@@ -1,5 +1,6 @@
 """Tests for app/ai/extract.py (T-011). Claude is always `fake_llm` — no network."""
 
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -10,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.client import AIClient, LLMResponse
-from app.ai.extract import PROMPT_VERSION, TASK, TOOL_NAME, ExtractionError, extract_job
+from app.ai.extract import PROMPT_VERSION, TASK, TOOL_NAME, ExtractionError, extract_job, wrap_jd
 from app.ai.schemas import JobExtraction
 from app.core.config import Settings
 from app.db.models import AiCall
@@ -78,6 +79,14 @@ async def test_jd_cannot_close_the_xml_tag_early(fake_llm: FakeLLM, db_session: 
     content = fake_llm.calls[0][1]["messages"][0]["content"]
     assert content.count("</jd>") == 1
     assert content.endswith("</jd>")
+
+
+def test_wrap_jd_defuses_spaced_tags_and_is_fast_on_hostile_input() -> None:
+    assert wrap_jd("a < / JD > b") == "<jd>\na &lt;/jd&gt; b\n</jd>"
+    started = time.perf_counter()
+    wrap_jd("<" + " " * 100_000 + "x")
+
+    assert time.perf_counter() - started < 2.0  # was quadratic: ~10 s for 20k spaces
 
 
 async def test_invalid_output_retries_once_with_error_then_succeeds(
