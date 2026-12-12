@@ -298,7 +298,7 @@
 - **Acceptance:** [ ] Badge "Cân nhắc" đạt ≥ 4,5:1 ở light và dark (ảnh Playwright Inbox)
 
 ### T-028 · Trang Hôm nay + Tiến độ của tôi (KPI)
-- **Status:** tách thành T-028a → T-028b → T-028c (PR < 400 dòng) · **Owner:** agent · **Deps:** T-025, T-027 · **Size:** M
+- **Status:** tách thành T-028a → T-028b → T-028c (PR < 400 dòng), cả 3 đã review · **Owner:** agent · **Deps:** T-025, T-027 · **Size:** M
 - **Làm:** ui-spec 4.1 và 4.11. Ghi sự kiện để đo KPI (design.md mục 16): thời điểm JD vào → thời điểm bạn ra quyết định (lưu/bỏ qua); quyết định so với gợi ý `should_apply`.
 - **Acceptance:** [ ] Mỗi KPI trong design.md mục 16 có số hiển thị (hoặc "chưa đủ dữ liệu") · [ ] `ui-reviewer` APPROVE
 
@@ -313,9 +313,9 @@
 - **Acceptance:** [x] Playwright với API mock hiển thị đúng 4 KPI và danh sách · [x] `ui-reviewer` APPROVE
 
 ### T-028c · Trang Tiến độ của tôi (`/me`)
-- **Status:** todo · **Owner:** agent · **Deps:** T-028a · **Size:** S
+- **Status:** review (PR #28) · **Owner:** agent · **Deps:** T-028a · **Size:** S
 - **Làm:** ui-spec 4.11 dùng `/api/stats/kpi`: mỗi KPI = giá trị · mục tiêu · sparkline 8 tuần · đạt/chưa; `insufficient_data` → "chưa đủ dữ liệu", `not_tracked` → "chưa đo được" + task sẽ đo; U6 hiện thêm số apply / 40; U8 ghi "mọi level".
-- **Acceptance:** [ ] Mỗi KPI trong design.md mục 16 có số hiển thị (hoặc "chưa đủ dữ liệu") · [ ] `ui-reviewer` APPROVE
+- **Acceptance:** [x] Mỗi KPI trong design.md mục 16 có số hiển thị (hoặc "chưa đủ dữ liệu") · [x] `ui-reviewer` APPROVE
 
 ---
 
