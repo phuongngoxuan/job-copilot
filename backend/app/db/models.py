@@ -154,6 +154,33 @@ class Profile(Base):
     )
 
 
+class Story(Base):
+    """One STAR project story — design.md 6.1, the source the interview-prep RAG retrieves from.
+
+    No `embedding` column yet: it is added by T-031 together with the embedder that fills it, so
+    this table never holds a vector column that nothing writes (and no pgvector type is needed yet).
+    """
+
+    __tablename__ = "stories"
+    __mapper_args__ = {"eager_defaults": True}
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    situation: Mapped[str | None] = mapped_column(Text)
+    task: Mapped[str | None] = mapped_column(Text)
+    action: Mapped[str | None] = mapped_column(Text)
+    result: Mapped[str | None] = mapped_column(Text)
+    metrics: Mapped[str | None] = mapped_column(Text)
+    tech: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    tags: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Not in design 6.1: T-031 must know which stories changed since they were last embedded.
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
 # Order matters: the first five are the pipeline the funnel measures, in sequence (design 6.1).
 APPLICATION_STATUSES = ("saved", "applied", "screening", "interview", "offer", "rejected", "ghosted")
 

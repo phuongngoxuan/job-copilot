@@ -52,3 +52,30 @@ class JobExtraction(BaseModel):
         if low is not None and high is not None and low > high:
             raise ValueError(f"salary_min_million_vnd ({low}) > salary_max_million_vnd ({high})")
         return self
+
+
+MAX_STORY_SUGGESTIONS = 5
+
+
+class StoryAssessment(BaseModel):
+    """Claude's judgement of one STAR story (T-030a). Length is NOT asked: code counts words."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    has_metrics: bool = Field(
+        description="True if Result/Metrics contain at least one concrete measured number "
+        "(%, ms, users, VND, time saved...). Vague words like 'faster' do not count."
+    )
+    has_personal_role: bool = Field(
+        description="True if it is clear what the narrator personally did ('tôi'/'I'), "
+        "not only what 'we'/'the team' did."
+    )
+    suggestions: list[str] = Field(
+        max_length=MAX_STORY_SUGGESTIONS,
+        description="0-5 short hints in Vietnamese on what to add or cut. Never rewrite the story.",
+    )
+
+    @field_validator("suggestions")
+    @classmethod
+    def _drop_blank(cls, values: list[str]) -> list[str]:
+        return [v.strip() for v in values if v.strip()]
