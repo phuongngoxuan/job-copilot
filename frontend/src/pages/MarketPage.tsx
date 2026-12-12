@@ -69,7 +69,7 @@ function FilterBar({
           onChange={(e) => setRole(e.target.value)}
           placeholder="vd. backend, python"
           maxLength={100}
-          className="h-9 w-48"
+          className="h-10 w-48 sm:h-9"
         />
       </label>
     </div>
@@ -188,12 +188,14 @@ export function MarketPage() {
           {companyType.data ? (
             <ShareBars
               label="Loại công ty"
+              scale="whole"
               items={companyType.data.items.map((i) => ({
                 key: i.value,
                 label: COMPANY_TYPE_LABELS[i.value] ?? i.value,
                 count: i.count,
                 share: i.share,
-                barClassName: "bg-chart-1",
+                // Màu trung tính: loại công ty không mang nghĩa "đã có/chưa có" như top kỹ năng.
+                barClassName: "bg-muted-foreground/60",
               }))}
             />
           ) : null}

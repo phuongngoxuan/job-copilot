@@ -40,7 +40,11 @@ export function SkillTrendChart({ options, slots, onToggle, data: raw }: SkillTr
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="group" aria-label="Chọn kỹ năng cho xu hướng" className="flex flex-wrap gap-1.5">
+      <div
+        role="group"
+        aria-label="Chọn kỹ năng cho xu hướng"
+        className="flex flex-wrap gap-2 sm:gap-1.5"
+      >
         {pickable.map((skill) => {
           const slot = slotOf(skill);
           const on = slot !== -1;
@@ -53,7 +57,8 @@ export function SkillTrendChart({ options, slots, onToggle, data: raw }: SkillTr
               aria-pressed={on}
               disabled={!on && full}
               onClick={() => onToggle(skill)}
-              className="gap-1.5"
+              // Mobile: vùng bấm ≥ 40px (ui-spec checklist); desktop giữ nút nhỏ cho gọn.
+              className="h-10 gap-1.5 sm:h-8"
             >
               {on ? (
                 <span className={cn("h-2 w-2 rounded-full", SERIES_BG[slot])} aria-hidden="true" />
@@ -150,6 +155,9 @@ export function SkillTrendChart({ options, slots, onToggle, data: raw }: SkillTr
               );
             })}
           </div>
+          {data.totals.includes(0) ? (
+            <p className="text-xs text-muted-foreground">Chỗ đường bị đứt: tuần đó không có JD nào.</p>
+          ) : null}
           <details className="text-sm">
             <summary className="cursor-pointer text-xs text-muted-foreground">Xem bảng số liệu</summary>
             <div className="mt-2 overflow-x-auto">

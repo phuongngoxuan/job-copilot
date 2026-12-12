@@ -34,6 +34,13 @@
 | `--destructive` | 0 72% 51% | 0 63% 55% | Xoá, red flag |
 | `--success` | 142 71% 36% | 142 60% 45% | Green flag, offer |
 | `--warning` | 38 92% 45% | 38 92% 55% | Cảnh báo, "chưa có story" |
+| `--chart-1` | 212 75% 51% | 211 84% 56% | Series 1 / kỹ năng chưa có (top kỹ năng) |
+| `--chart-2` | 20 90% 57% | 20 80% 52% | Series 2 |
+| `--chart-3` | 168 100% 36% | 169 100% 33% | Series 3 / kỹ năng "Đã có" (top kỹ năng) |
+| `--chart-4` | 41 100% 47% | 40 95% 42% | Series 4 |
+| `--chart-5` | 336 77% 72% | 335 72% 59% | Series 5 |
+
+Màu chart (T-026b) chỉ để phân biệt series trong cùng một biểu đồ; luôn kèm nhãn chữ, không bao giờ là cách mã hoá duy nhất.
 
 **Thang điểm phù hợp (score):**
 | Điểm | Màu | Nhãn |

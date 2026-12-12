@@ -14,15 +14,20 @@ export interface ShareBarItem {
 interface ShareBarsProps {
   label: string;
   items: ShareBarItem[];
+  /**
+   * "max": thang theo cột cao nhất (top kỹ năng — một JD có nhiều kỹ năng, tổng > 100%).
+   * "whole": thang 100% cho các phần của một tổng (loại công ty), để 40% không trông như 100%.
+   */
+  scale?: "max" | "whole";
 }
 
 /**
  * Bar ngang dạng danh sách HTML (ui-spec 4.6): nhãn và số luôn hiện bằng chữ nên đọc được
  * không cần hover, màn hình hẹp tự xuống dòng, trình đọc màn hình đọc như một danh sách.
  */
-export function ShareBars({ label, items }: ShareBarsProps) {
+export function ShareBars({ label, items, scale = "max" }: ShareBarsProps) {
   // Thang theo cột cao nhất, không theo 100%: top 1 chỉ 30% thì mọi bar vẫn đủ dài để so.
-  const max = Math.max(...items.map((i) => i.share), 0);
+  const max = scale === "whole" ? 1 : Math.max(...items.map((i) => i.share), 0);
   return (
     <ul aria-label={label} className="flex flex-col gap-2">
       {items.map((item) => (
