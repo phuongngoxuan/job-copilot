@@ -161,3 +161,4 @@ PR: `gh pr create --base <branch trước> --title "T-xxx: <tiêu đề>"`, body
 | 9 | T-012 | feat/T-012-url-fetch | #10 | review | IP pinning chống DNS rebinding; T-013 dùng `fetch_url_text` |
 | 10 | T-011 | feat/T-011-jd-extraction | #11 | review | `extract_job(text, client)`; lương USD quy đổi bằng code (`ai/salary.py`); script thật chưa chạy (không có API key) |
 | 11 | T-014 | feat/T-014-prompt-injection | #12 | review | `scan_for_injection` + `apply_injection_guard` trong `ai/guard.py`, gọi trong `extract_job`; JD injection mẫu ở `tests/data/jds/injection/`; prompt giữ v1 |
+| 12 | T-013 | feat/T-013-job-ingest-api | #13 | review | `/api/jobs` CRUD + reanalyze; 201 ok / 202 AI lỗi / 409 trùng (`existing_id`) / 413 / 422 URL lỗi; chưa chấm điểm |
