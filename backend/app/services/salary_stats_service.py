@@ -127,8 +127,10 @@ def _salary_filters(level: str | None) -> list[Any]:
         (Job.salary_min.is_not(None)) | (Job.salary_max.is_not(None)),
     ]
     if level == "unknown":
-        # A JD saved before extraction filled `level` has NULL; get_salary groups both as unknown.
-        filters.append(Job.level.is_(None) | (Job.level == "unknown"))
+        # Same rule as the grouping in get_salary (NULL or any value outside LEVELS → unknown),
+        # so the "unknown" bar and ?level=unknown always show the same n.
+        known = [name for name in LEVELS if name != "unknown"]
+        filters.append(Job.level.is_(None) | Job.level.not_in(known))
     elif level:
         filters.append(Job.level == level)
     return filters

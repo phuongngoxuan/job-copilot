@@ -133,13 +133,27 @@ async def test_filter_by_level_and_skill(db_session: AsyncSession) -> None:
 async def test_null_level_is_grouped_and_filtered_as_unknown(db_session: AsyncSession) -> None:
     await _job(db_session, level=None, salary_min=20)
     await _job(db_session, level="unknown", salary_min=30)
+    await _job(db_session, level="manager", salary_min=40)  # outside the schema (old data)
     await _job(db_session, level="senior", salary_min=60)
 
     everything = await salary_stats_service.get_salary(db_session)
     unknown = await salary_stats_service.get_salary(db_session, level="unknown")
 
-    assert [(b.level, b.n) for b in everything.levels] == [("senior", 1), ("unknown", 2)]
-    assert unknown.overall.n == 2
+    assert [(b.level, b.n) for b in everything.levels] == [("senior", 1), ("unknown", 3)]
+    assert unknown.overall.n == 3
+
+
+async def test_my_market_rate_counts_a_repeated_required_skill_once(db_session: AsyncSession) -> None:
+    await _profile(db_session, ["python"])
+    # Unique required = {python, go}: 1/2 = 50 % → counts. Counting the repeat would give 2/3.
+    await _job(db_session, salary_min=30, skills=["python", "python", "go"])
+    # Unique {go, rust, python}: 1/3 → does not count, even with python listed twice.
+    await _job(db_session, salary_min=50, skills=["go", "rust", "python", "python"])
+
+    rate = await salary_stats_service.get_my_market_rate(db_session, level="middle")
+
+    assert rate.n == 1
+    assert rate.p50 == 30
 
 
 async def test_no_data_gives_empty_band(db_session: AsyncSession) -> None:
