@@ -49,9 +49,14 @@ interface Props {
 }
 
 // Editor STAR trong Sheet bên phải (ui-spec 4.8). Trang đặt key mới mỗi lần mở → draft sạch.
-export function StoryEditor({ open, story, onClose, onCreated }: Props) {
+export function StoryEditor({ open, story: liveStory, onClose, onCreated }: Props) {
   const save = useSaveStory();
   const remove = useDeleteStory();
+  // Xoá xong cache bỏ story ngay, trước khi Sheet trượt ra → giữ bản cuối để tiêu đề/nút
+  // không nháy thành "Câu chuyện mới" trong lúc đóng (mẫu "lưu giá trị render trước" của React).
+  const [lastStory, setLastStory] = useState(liveStory);
+  if (liveStory !== null && liveStory !== lastStory) setLastStory(liveStory);
+  const story = liveStory ?? lastStory;
   const [draft, setDraft] = useState<StoryDraft>(() => draftFromStory(story));
   const [errors, setErrors] = useState<StoryErrors>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -124,11 +129,14 @@ export function StoryEditor({ open, story, onClose, onCreated }: Props) {
     "aria-describedby": errors[key] || text ? `story-${key}-hint` : undefined,
   });
   const tagProps = (key: ListField) => ({
+    id: `story-${key}`,
     values: draft[key],
     onChange: (values: string[]) => setField(key, values),
     text: draft.tagText[key],
-    onTextChange: (text: string) =>
-      setDraft((prev) => ({ ...prev, tagText: { ...prev.tagText, [key]: text } })),
+    onTextChange: (text: string) => {
+      setDraft((prev) => ({ ...prev, tagText: { ...prev.tagText, [key]: text } }));
+      setErrors((prev) => ({ ...prev, [key]: undefined, form: undefined }));
+    },
     error: errors[key],
   });
 
@@ -147,7 +155,12 @@ export function StoryEditor({ open, story, onClose, onCreated }: Props) {
         }}
       >
         <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-4 md:p-6">
+          {/* Khoá ô nhập khi đang lưu: response về sẽ thay draft bằng bản server, chữ gõ thêm
+              trong lúc chờ sẽ mất mà không báo. */}
+          <fieldset
+            disabled={save.isPending}
+            className="flex min-w-0 flex-1 flex-col gap-5 overflow-y-auto p-4 md:p-6"
+          >
             <SheetTitle asChild>
               <h2 ref={headingRef} tabIndex={-1} className="pr-8 text-xl font-semibold outline-none">
                 {story ? "Sửa câu chuyện" : "Câu chuyện mới"}
@@ -218,7 +231,7 @@ export function StoryEditor({ open, story, onClose, onCreated }: Props) {
             <div className="border-t border-border pt-5">
               <StoryReviewPanel storyId={story?.id ?? null} dirty={dirty} />
             </div>
-          </div>
+          </fieldset>
 
           <div className="flex items-center gap-2 border-t border-border p-4 md:px-6">
             <div className="min-w-0 flex-1">

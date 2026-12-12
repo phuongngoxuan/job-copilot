@@ -115,6 +115,10 @@ test("đánh giá story: hiện vấn đề + gợi ý, không đổi nội dung
   expect(writes).toBe(0);
   await editor.getByText("Độ dài khi đánh giá").scrollIntoViewIfNeeded();
   await page.screenshot({ path: "test-results/screens/stories-review-desktop-light.png" });
+
+  // Sửa nội dung → kết quả cũ biến mất, không bị hiểu là nhận xét về bản mới.
+  await action.fill("Tôi tổ chức buổi pair programming hằng tuần.");
+  await expect(editor.getByRole("list", { name: "Vấn đề" })).toBeHidden();
 });
 
 test("AI lỗi (503) → hiện thông báo của server", async ({ page }) => {

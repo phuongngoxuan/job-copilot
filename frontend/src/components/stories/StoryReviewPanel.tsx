@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, Lightbulb, Loader2, Sparkles } from "lucide-react";
+import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useReviewStory } from "@/hooks/useStories";
@@ -12,6 +13,12 @@ interface Props {
 // "Đánh giá story" (ui-spec 4.8): chỉ hiện gợi ý, không tự sửa nội dung.
 export function StoryReviewPanel({ storyId, dirty }: Props) {
   const review = useReviewStory();
+  const { reset } = review;
+  // Bắt đầu sửa → kết quả cũ không còn đúng với nội dung; xoá đi thay vì để nó trông như
+  // nhận xét về bản mới sau khi lưu.
+  useEffect(() => {
+    if (dirty) reset();
+  }, [dirty, reset]);
   const blockedReason =
     storyId === null
       ? "Lưu story trước rồi mới đánh giá được."
@@ -86,8 +93,9 @@ export function StoryReviewPanel({ storyId, dirty }: Props) {
             )}
             {review.data.suggestions.length > 0 ? (
               <ul className="flex flex-col gap-2 text-sm" aria-label="Gợi ý">
-                {review.data.suggestions.map((suggestion) => (
-                  <li key={suggestion} className="flex gap-2">
+                {/* key = vị trí: LLM có thể trả 2 gợi ý trùng chữ; danh sách chỉ để đọc. */}
+                {review.data.suggestions.map((suggestion, index) => (
+                  <li key={index} className="flex gap-2">
                     <Lightbulb
                       className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
                       aria-hidden="true"

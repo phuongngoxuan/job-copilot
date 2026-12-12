@@ -1,5 +1,5 @@
 import { BookOpen, Plus, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { EmptyState } from "@/components/EmptyState";
 import { StoryCard } from "@/components/stories/StoryCard";
@@ -28,7 +28,7 @@ export function StoriesPage() {
     setEditor((prev) => ({ open: true, storyId, session: prev.session + 1 }));
   const story = query.data?.find((s) => s.id === editor.storyId) ?? null;
 
-  let content;
+  let content: ReactNode;
   if (query.isPending) {
     content = (
       <div className={GRID} aria-busy="true">

@@ -17,6 +17,8 @@ interface Props {
   placeholder?: string;
   suggestions?: string[];
   error?: string;
+  /** id cố định cho ô nhập — form cần để focus ô lỗi đầu tiên; mặc định tự sinh. */
+  id?: string;
 }
 
 // Danh sách chuỗi ngắn dạng tag (địa điểm, dealbreakers…). Enter hoặc dấu phẩy để thêm.
@@ -29,8 +31,10 @@ export function TagInput({
   placeholder,
   suggestions,
   error,
+  id: fixedId,
 }: Props) {
-  const id = useId();
+  const generatedId = useId();
+  const id = fixedId ?? generatedId;
 
   const commit = () => {
     if (text.trim() === "") return;
