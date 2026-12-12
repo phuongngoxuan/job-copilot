@@ -8,7 +8,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 
 from app import __version__
-from app.api import health, jobs
+from app.api import health, jobs, profile
 from app.core.config import get_settings
 from app.core.logging import configure_logging, request_id_var
 
@@ -42,6 +42,7 @@ def create_app() -> FastAPI:
 
     app.include_router(health.router)
     app.include_router(jobs.router)
+    app.include_router(profile.router)
     for exc_class, handler in jobs.EXCEPTION_HANDLERS.items():
         app.add_exception_handler(exc_class, handler)
     return app

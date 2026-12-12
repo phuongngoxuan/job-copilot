@@ -200,6 +200,20 @@
 - **Status:** todo · **Owner:** agent · **Deps:** T-013 · **Size:** M
 - **Làm:** bảng `profile` (design 6.1), `GET/PUT /api/profile`; UI ui-spec 4.12 phần Profile: kỹ năng có mức 1–5 (autocomplete từ normalizer), lương, địa điểm, loại công ty, dealbreakers; dán CV text.
 - **Acceptance:** [ ] Lưu/đọc đúng; validate lương > 0; kỹ năng được normalize khi lưu · [ ] `ui-reviewer` APPROVE
+- **Tách** (PR > 400 dòng): T-020a (backend) + T-020b (UI).
+
+### T-020a · Profile API (bảng `profile`, `GET/PUT /api/profile`, gợi ý kỹ năng)
+- **Status:** review (PR #17) · **Owner:** agent · **Deps:** T-013 · **Size:** S
+- **Acceptance:**
+  - [x] Lưu/đọc đúng (GET khi chưa có hồ sơ trả hồ sơ rỗng; PUT ghi đè toàn bộ, chỉ 1 dòng)
+  - [x] Validate lương > 0, mức kỹ năng 1–5 (422)
+  - [x] Kỹ năng được normalize khi lưu (alias → tên chuẩn, gộp trùng)
+  - [x] `GET /api/profile/skill-options` trả danh sách kỹ năng chuẩn cho autocomplete
+
+### T-020b · UI Cài đặt — phần Profile
+- **Status:** todo · **Owner:** agent · **Deps:** T-020a · **Size:** M
+- **Làm:** ui-spec 4.12 phần Profile, dùng API của T-020a.
+- **Acceptance:** [ ] Form lưu/đọc được, lỗi validate hiển thị · [ ] `ui-reviewer` APPROVE
 
 ### T-021 · Chấm điểm rule-based — **BẠN TỰ VIẾT**
 - **Status:** todo · **Owner:** human · **Deps:** T-020 · **Size:** M

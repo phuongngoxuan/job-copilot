@@ -100,6 +100,36 @@ class Job(Base):
     search_tsv: Mapped[str | None] = mapped_column(TSVECTOR, Computed(JOB_SEARCH_TSV_EXPR, persisted=True))
 
 
+PROFILE_ID = 1
+
+
+class Profile(Base):
+    """The one user's profile — design.md 6.1. Exactly one row (id = PROFILE_ID).
+
+    Single-user app, so a CHECK on the id (not app code alone) guarantees no second profile can
+    ever appear and make "which profile does scoring use?" ambiguous.
+    """
+
+    __tablename__ = "profile"
+    __table_args__ = (CheckConstraint(f"id = {PROFILE_ID}", name="ck_profile_single_row"),)
+    __mapper_args__ = {"eager_defaults": True}
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    full_cv_text: Mapped[str | None] = mapped_column(Text)
+    # [{"name": "react", "level": 4}] — names already normalized by skill_normalizer.
+    skills: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default="[]")
+    target_roles: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    salary_expect_min: Mapped[int | None] = mapped_column(Integer)  # million VND / month
+    preferred_locations: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    preferred_company_types: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    dealbreakers: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    # profile_service's upsert sets updated_at itself (Core INSERT…ON CONFLICT bypasses
+    # onupdate); onupdate stays as a safety net for any future plain ORM update.
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
 class AiCall(Base):
     """One row per `AIClient.call()` (not per retry attempt) — the source for cost tracking (U10)."""
 
