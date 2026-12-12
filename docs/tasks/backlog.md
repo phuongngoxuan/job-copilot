@@ -345,7 +345,7 @@
   - [ ] `docs/triage-device.md`: sơ đồ nối dây (ASCII hoặc mô tả rõ), bảng giá linh kiện, bước nạp firmware — đủ để chủ nhân tự lắp không cần hỏi lại
 
 ### T-030 · Stories + editor STAR
-- **Status:** doing · **Owner:** agent · **Deps:** T-003, T-002 · **Size:** M
+- **Status:** review · **Owner:** agent · **Deps:** T-003, T-002 · **Size:** M
 - **Làm:** bảng `stories` (design 6.1), CRUD, UI ui-spec 4.8 (chưa có đính kèm). Nút "Đánh giá story" (Haiku): thiếu số liệu / thiếu vai trò cá nhân / quá dài.
 - **Acceptance:** [ ] CRUD + test · [ ] `ui-reviewer` APPROVE
 - **Tách (autorun):** T-030a (bảng + API CRUD + đánh giá AI) → T-030b (UI `/stories`).
@@ -356,9 +356,10 @@
 - **Acceptance:** [x] CRUD + test (thành công + lỗi mỗi endpoint) · [x] review: story bọc trong `<story>`, output validate Pydantic, lỗi AI → 503 có thông báo, không lưu gì
 
 #### T-030b · UI Câu chuyện (`/stories`)
-- **Status:** todo · **Owner:** agent · **Deps:** T-030a
+- **Status:** review · **Owner:** agent · **Deps:** T-030a
 - **Làm:** ui-spec 4.8: lưới thẻ story, editor STAR (4 ô + Metrics + Tech + Tags, chưa có đính kèm), nút "Đánh giá story" hiện gợi ý (không tự sửa).
-- **Acceptance:** [ ] vitest cho logic form · [ ] `ui-reviewer` APPROVE
+- **Acceptance:** [x] vitest cho logic form · [x] `ui-reviewer` APPROVE
+- **Còn lại (follow-up):** số lần story được dùng khi chuẩn bị PV (chờ T-033); nút X của `ui/sheet.tsx` vùng chạm 16px trên mobile (dùng chung, nên sửa riêng).
 
 ### T-031 · Embeddings
 - **Status:** todo · **Owner:** agent · **Deps:** T-030 · **Size:** S
