@@ -134,6 +134,38 @@ def make_text_response(text_out: str, *, input_tokens: int = 100, output_tokens:
     )
 
 
+def make_tool_response(name: str, tool_input: dict[str, Any], *, tool_id: str = "toolu_1") -> LLMResponse:
+    """A reply in which Claude calls tool `name` with `tool_input` (what forced tool_choice yields)."""
+    return LLMResponse(
+        content=[{"type": "tool_use", "id": tool_id, "name": name, "input": tool_input}],
+        stop_reason="tool_use",
+        usage=Usage(input_tokens=900, output_tokens=200),
+    )
+
+
+def sample_extraction_input(**overrides: Any) -> dict[str, Any]:
+    """A valid `save_job_extraction` tool input (matches tests/data/jds/en_01_python_backend_usd.txt)."""
+    data: dict[str, Any] = {
+        "title": "Senior Python Backend Engineer",
+        "company": None,
+        "location": "Hà Nội",
+        "work_mode": "hybrid",
+        "level": "senior",
+        "salary_min_million_vnd": None,
+        "salary_max_million_vnd": None,
+        "salary_raw": "$2,000 - $3,500 per month (gross)",
+        "years_exp_min": 4,
+        "skills_required": ["python", "fastapi", "postgresql"],
+        "skills_nice": ["aws"],
+        "company_type": "product",
+        "red_flags": [],
+        "green_flags": ["hybrid 2 ngày/tuần"],
+        "summary_vi": "Công ty SaaS Singapore tuyển backend Python senior.",
+    }
+    data.update(overrides)
+    return data
+
+
 class FakeLLM:
     """Stand-in for the real transport: replies are scripted per `task`, in order.
 

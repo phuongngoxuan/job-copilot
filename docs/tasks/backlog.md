@@ -136,13 +136,13 @@
   - [x] ≥ 15 test cho normalizer (ReactJS/React.js/react → react, Node/NodeJS → nodejs, k8s…)
 
 ### T-011 · Trích xuất JD bằng tool use (prompt v1)
-- **Status:** todo · **Owner:** agent · **Deps:** T-004, T-010 · **Size:** M
+- **Status:** review (PR #11) · **Owner:** agent · **Deps:** T-004, T-010 · **Size:** M
 - **Files:** `ai/schemas.py`, `ai/extract.py`, `ai/prompts/extract_jd_v1.md`, tests
 - **Làm:** theo design mục 8.2. Tool `save_job_extraction` từ schema Pydantic, `tool_choice` bắt buộc. Validate lỗi → gửi lại 1 lần kèm lỗi. Quy đổi USD → triệu VND bằng code.
 - **Acceptance:**
-  - [ ] Test với `fake_llm`: output hợp lệ → `JobExtraction`; output sai schema → retry 1 lần → vẫn sai → `ExtractionError`
-  - [ ] Test quy đổi: "Up to 2000$" → salary_max đúng theo `USD_VND_RATE`; "Thoả thuận" → null
-  - [ ] Script `uv run python -m app.scripts.try_extract tests/data/jds/01.txt` in kết quả (chạy tay với API thật)
+  - [x] Test với `fake_llm`: output hợp lệ → `JobExtraction`; output sai schema → retry 1 lần → vẫn sai → `ExtractionError`
+  - [x] Test quy đổi: "Up to 2000$" → salary_max đúng theo `USD_VND_RATE`; "Thoả thuận" → null
+  - [x] Script `uv run python -m app.scripts.try_extract tests/data/jds/01.txt` in kết quả (chạy tay với API thật)
 
 ### T-012 · Lấy nội dung URL an toàn (chống SSRF)
 - **Status:** review (PR #10) · **Owner:** agent · **Deps:** T-001 · **Size:** S
