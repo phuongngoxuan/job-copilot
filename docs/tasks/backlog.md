@@ -298,8 +298,23 @@
 - **Acceptance:** [ ] Badge "Cân nhắc" đạt ≥ 4,5:1 ở light và dark (ảnh Playwright Inbox)
 
 ### T-028 · Trang Hôm nay + Tiến độ của tôi (KPI)
-- **Status:** todo · **Owner:** agent · **Deps:** T-025, T-027 · **Size:** M
+- **Status:** tách thành T-028a → T-028b → T-028c (PR < 400 dòng) · **Owner:** agent · **Deps:** T-025, T-027 · **Size:** M
 - **Làm:** ui-spec 4.1 và 4.11. Ghi sự kiện để đo KPI (design.md mục 16): thời điểm JD vào → thời điểm bạn ra quyết định (lưu/bỏ qua); quyết định so với gợi ý `should_apply`.
+- **Acceptance:** [ ] Mỗi KPI trong design.md mục 16 có số hiển thị (hoặc "chưa đủ dữ liệu") · [ ] `ui-reviewer` APPROVE
+
+### T-028a · Ghi quyết định triage + API KPI
+- **Status:** review (PR #26) · **Owner:** agent · **Deps:** T-024, T-027a · **Size:** S
+- **Làm:** bảng `job_status_events` (mỗi lần đổi status JD ở Inbox, kèm snapshot `suggested_apply`); `GET /api/stats/kpi?weeks=8` trả U1–U12: value, target, met, sample_size, sparkline theo tuần, hoặc `reason` = `insufficient_data` / `not_tracked`.
+- **Acceptance:** [x] Mỗi KPI U1–U12 có số hoặc lý do (test service + API) · [x] Đổi status JD ghi đúng 1 event, gửi lại cùng status không ghi
+
+### T-028b · Trang Hôm nay (`/`)
+- **Status:** todo · **Owner:** agent · **Deps:** T-028a · **Size:** S
+- **Làm:** ui-spec 4.1: 4 thẻ KPI (JD mới từ hôm qua, rất hợp ≥ 80, PV sắp tới, apply tuần này) click được → trang đã lọc; "Nên xem hôm nay" top 5 theo điểm (chưa có điểm → mới nhất), Lưu/Bỏ qua; "Việc cần làm" từ `applications.next_date` 7 ngày tới; "Kỹ năng thiếu hay gặp" từ `/api/stats/learn-next`. Thêm API nếu cần (vd. `GET /api/today`).
+- **Acceptance:** [ ] Playwright với API mock hiển thị đúng 4 KPI và danh sách · [ ] `ui-reviewer` APPROVE
+
+### T-028c · Trang Tiến độ của tôi (`/me`)
+- **Status:** todo · **Owner:** agent · **Deps:** T-028a · **Size:** S
+- **Làm:** ui-spec 4.11 dùng `/api/stats/kpi`: mỗi KPI = giá trị · mục tiêu · sparkline 8 tuần · đạt/chưa; `insufficient_data` → "chưa đủ dữ liệu", `not_tracked` → "chưa đo được" + task sẽ đo; U6 hiện thêm số apply / 40; U8 ghi "mọi level".
 - **Acceptance:** [ ] Mỗi KPI trong design.md mục 16 có số hiển thị (hoặc "chưa đủ dữ liệu") · [ ] `ui-reviewer` APPROVE
 
 ---
