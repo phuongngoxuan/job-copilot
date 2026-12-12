@@ -1,6 +1,6 @@
-"""HTTP layer for /api/stats (T-026a, salary T-027a, KPIs T-028a): query-param validation only.
+"""HTTP layer for /api/stats (T-026a, salary T-027a, KPIs T-028a, today T-028b): param validation only.
 
-The SQL lives in stats_service, salary_stats_service and kpi_service.
+The SQL lives in stats_service, salary_stats_service, kpi_service and today_service.
 
 Every endpoint is a read over the user's own data, so the only error is 422 for bad params.
 """
@@ -25,7 +25,8 @@ from app.schemas.stats import (
     SkillsStats,
     SkillTrend,
 )
-from app.services import kpi_service, salary_stats_service, stats_service
+from app.schemas.today import TodaySummary
+from app.services import kpi_service, salary_stats_service, stats_service, today_service
 
 router = APIRouter(prefix="/api/stats", tags=["stats"])
 
@@ -86,6 +87,11 @@ async def get_kpis(
     weeks: Annotated[int, Query(ge=MIN_KPI_WEEKS, le=MAX_WEEKS, description="Sparkline length in weeks")] = 8,
 ) -> Kpis:
     return await kpi_service.get_kpis(session, weeks=weeks)
+
+
+@router.get("/today")
+async def get_today(session: Session) -> TodaySummary:
+    return await today_service.get_today(session)
 
 
 @router.get("/ai-cost", responses={422: {}})
