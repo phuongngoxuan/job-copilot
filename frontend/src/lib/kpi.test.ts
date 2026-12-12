@@ -54,6 +54,11 @@ describe("formatDuration", () => {
     expect(formatDuration(5400)).toBe("1,5 giờ");
     expect(formatDuration(3 * 86_400)).toBe("3 ngày");
   });
+
+  it("làm tròn xong mới chọn đơn vị: không ra '60 giây' hay '60 phút'", () => {
+    expect(formatDuration(59.97)).toBe("1 phút");
+    expect(formatDuration(3599)).toBe("1 giờ");
+  });
 });
 
 describe("formatKpiValue", () => {

@@ -47,8 +47,8 @@ export function KpiCard({ item, weeks }: KpiCardProps) {
   if (item.reason === "not_tracked") {
     note = meta.trackedBy ?? null;
   } else if (item.reason === "insufficient_data") {
-    const sample = item.sample_size > 0 ? `Mới có ${item.sample_size} mẫu.` : null;
-    note = [sample, meta.needs].filter(Boolean).join(" ") || null;
+    // Đã có mẫu thì tính năng còn thiếu (meta.needs) đã có rồi — chỉ còn thiếu số lượng.
+    note = item.sample_size > 0 ? `Mới có ${item.sample_size} mẫu.` : (meta.needs ?? null);
   }
 
   return (

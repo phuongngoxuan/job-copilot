@@ -93,9 +93,10 @@ const WHOLE = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
 
 /** U1 có thể là vài giờ, U11 vài giây → tự chọn đơn vị thay vì luôn in giây. */
 export function formatDuration(seconds: number): string {
-  if (seconds < 60) return `${ONE_DECIMAL.format(seconds)} giây`;
-  if (seconds < 3600) return `${WHOLE.format(seconds / 60)} phút`;
-  if (seconds < 86_400) return `${ONE_DECIMAL.format(seconds / 3600)} giờ`;
+  // So ngưỡng sau khi làm tròn: 59,97 giây phải ra "1 phút", không phải "60 giây".
+  if (Math.round(seconds * 10) / 10 < 60) return `${ONE_DECIMAL.format(seconds)} giây`;
+  if (Math.round(seconds / 60) < 60) return `${WHOLE.format(seconds / 60)} phút`;
+  if (Math.round(seconds / 360) / 10 < 24) return `${ONE_DECIMAL.format(seconds / 3600)} giờ`;
   return `${ONE_DECIMAL.format(seconds / 86_400)} ngày`;
 }
 
@@ -150,10 +151,4 @@ export function kpiStatus(item: KpiItem): KpiStatus {
   }
   if (item.met === null) return { label: "Chưa có mốc so sánh", tone: "muted" };
   return item.met ? { label: "Đạt", tone: "success" } : { label: "Chưa đạt", tone: "warning" };
-}
-
-/** "2026-12-14" → "14/12" (Thứ Hai của tuần). */
-export function formatWeek(monday: string): string {
-  const [, month, day] = monday.split("-");
-  return `${day}/${month}`;
 }

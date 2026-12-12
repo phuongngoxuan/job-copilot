@@ -1,5 +1,6 @@
-import { formatKpiWeek, formatWeek } from "@/lib/kpi";
+import { formatKpiWeek } from "@/lib/kpi";
 import { lineSegments } from "@/lib/market";
+import { shortDate } from "@/lib/tracker";
 import type { KpiItem } from "@/types/kpi";
 
 // Kích thước cố định (không co giãn theo khung) để chấm tròn không bị méo thành elip.
@@ -30,7 +31,7 @@ export function KpiSparkline({ item, title, weeks }: KpiSparklineProps) {
   });
   const lastIndex = item.weekly.length - 1;
   const label = `${title}, ${item.weekly.length} tuần gần nhất: ${item.weekly
-    .map((v, i) => `${formatWeek(weeks[i] ?? "")} ${formatKpiWeek(item, v)}`)
+    .map((v, i) => `${shortDate(weeks[i] ?? "")}${formatKpiWeek(item, v)}`)
     .join("; ")}`;
 
   return (

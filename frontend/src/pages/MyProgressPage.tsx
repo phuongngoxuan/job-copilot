@@ -4,7 +4,7 @@ import { KpiCard } from "@/components/progress/KpiCard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useKpis } from "@/hooks/useKpis";
-import { formatWeek } from "@/lib/kpi";
+import { shortDate } from "@/lib/tracker";
 
 const LIST_LABEL = "Chỉ số của tôi";
 const GRID = "grid gap-4 md:grid-cols-2 xl:grid-cols-3";
@@ -47,8 +47,8 @@ export function MyProgressPage() {
       <>
         {weeks.length > 0 ? (
           <p className="text-xs text-muted-foreground tabular-nums">
-            Sparkline: {weeks.length} tuần, từ tuần {formatWeek(weeks[0] ?? "")} đến tuần{" "}
-            {formatWeek(weeks[weeks.length - 1] ?? "")}.
+            Sparkline: {weeks.length} tuần, từ tuần {shortDate(weeks[0] ?? "")} đến tuần{" "}
+            {shortDate(weeks[weeks.length - 1] ?? "")}.
           </p>
         ) : null}
         <ul aria-label={LIST_LABEL} className={GRID}>

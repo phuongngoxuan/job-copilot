@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { mockKpiApi, type KpiMode } from "./fixtures/kpi";
+import { formatKpiValue, KPI_META, kpiStatus } from "../../src/lib/kpi";
+import { mockKpiApi, SAMPLE_KPIS, type KpiMode } from "./fixtures/kpi";
 import { snap } from "./helpers";
 
 // T-028c acceptance: mỗi KPI của design.md mục 16 có số hiển thị hoặc "chưa đủ dữ liệu"/"chưa đo được".
@@ -27,9 +28,19 @@ test("đủ 12 KPI, mỗi KPI có số hoặc lý do", async ({ page }) => {
   await open(page);
   await waitForPage(page);
   const items = list(page).getByRole("listitem");
-  await expect(items).toHaveCount(12);
-  for (let i = 0; i < 12; i += 1) {
-    await expect(items.nth(i)).toContainText(/\d|Chưa đủ dữ liệu|Chưa đo được/);
+  await expect(items).toHaveCount(SAMPLE_KPIS.items.length);
+  // Backend trả U1 → U12 theo thứ tự; so từng thẻ với đúng giá trị và nhãn trạng thái của nó
+  // (không dùng /\d/: mã "U1" và dòng "Mục tiêu" đã có chữ số).
+  for (const [i, item] of SAMPLE_KPIS.items.entries()) {
+    const shown = items.nth(i);
+    await expect(shown.getByRole("heading")).toContainText(KPI_META[item.key].title);
+    await expect(shown.getByText(kpiStatus(item).label, { exact: true })).toBeVisible();
+    const value = formatKpiValue(item);
+    if (value === null) {
+      expect(["Chưa đủ dữ liệu", "Chưa đo được"]).toContain(kpiStatus(item).label);
+    } else {
+      await expect(shown).toContainText(value);
+    }
   }
 });
 
