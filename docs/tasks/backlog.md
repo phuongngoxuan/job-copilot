@@ -59,7 +59,7 @@
   - [ ] Branch protection main: bắt buộc PR, bắt buộc checks `backend`, `frontend`, `secrets`; bật "Allow auto-merge"
 
 ### T-001 · Khung backend FastAPI
-- **Status:** todo · **Owner:** agent · **Deps:** T-000 · **Size:** S
+- **Status:** review (PR #2) · **Owner:** agent · **Deps:** T-000 · **Size:** S
 - **Files:** `backend/pyproject.toml`, `backend/app/main.py`, `backend/app/core/{config,logging}.py`, `backend/tests/test_health.py`, `.env.example`
 - **Làm:** `uv init`; deps: fastapi, uvicorn[standard], pydantic-settings, sqlalchemy, psycopg[binary], alembic, anthropic, httpx; dev: pytest, pytest-asyncio, pytest-cov, ruff, mypy. Cấu hình ruff (line 110, rule E,F,I,B,UP,SIM) và mypy (strict cho `app/`). `GET /health` trả `{status, version, db}`. Config đọc: `DATABASE_URL`, `ANTHROPIC_API_KEY`, `MODEL_FAST=claude-haiku-5-5`, `MODEL_SMART=claude-sonnet-5-5`, `APP_PASSWORD`, `AI_DAILY_BUDGET_USD=1.0`, `USD_VND_RATE`.
 - **Acceptance:**
