@@ -1,5 +1,7 @@
 """FastAPI entrypoint: `uv run uvicorn app.main:app`."""
 
+import asyncio
+import sys
 import uuid
 from collections.abc import Awaitable, Callable
 
@@ -11,6 +13,12 @@ from app.core.config import get_settings
 from app.core.logging import configure_logging, request_id_var
 
 REQUEST_ID_HEADER = "X-Request-ID"
+
+if sys.platform == "win32":
+    # psycopg3's async mode (used by app/db/session.py) cannot run on Windows' default
+    # ProactorEventLoop; this dev machine runs native Windows Postgres, not Linux/Docker, so
+    # `uv run uvicorn` needs this switched before the event loop starts.
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 
 def create_app() -> FastAPI:

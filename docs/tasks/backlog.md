@@ -68,21 +68,22 @@
   - [ ] Log dạng JSON một dòng (time, level, logger, msg, request_id)
 
 ### T-002 · Database, migration, docker-compose dev
-- **Status:** todo · **Owner:** agent · **Deps:** T-001 · **Size:** S
+- **Status:** review (PR #4) · **Owner:** agent · **Deps:** T-001 · **Size:** S
 - **Files:** `docker-compose.dev.yml`, `backend/app/db/{session,base}.py`, `backend/alembic/*`, `backend/tests/conftest.py`
 - **Làm:** image `pgvector/pgvector:pg16`; migration đầu bật extension `vector`. Fixture `db_session` dùng DB test riêng, mỗi test chạy trong transaction rollback. `/health` báo `db: ok|error`.
 - **Acceptance:**
-  - [ ] `docker compose -f docker-compose.dev.yml up -d` + `alembic upgrade head` chạy sạch; `downgrade -1` rồi `upgrade` lại được
-  - [ ] Test chứng minh 2 test liên tiếp không thấy dữ liệu của nhau
+  - [x] `docker compose -f docker-compose.dev.yml up -d` + `alembic upgrade head` chạy sạch; `downgrade -1` rồi `upgrade` lại được (verify trên Postgres native, máy này không chạy Docker)
+  - [x] Test chứng minh 2 test liên tiếp không thấy dữ liệu của nhau
+- **Ghi chú:** round 1 review: REQUEST_CHANGES (BLOCKER — test isolation không thực sự chứng minh được do fixture tự xoá bảng mỗi test). Đã sửa, round 2: APPROVE.
 
 ### T-003 · Khung frontend + design system nền
-- **Status:** todo · **Owner:** agent · **Deps:** T-000 · **Size:** M
+- **Status:** review (PR #5) · **Owner:** agent · **Deps:** T-000 · **Size:** M
 - **Files:** `frontend/**`
 - **Làm:** Vite + React 18 + TS strict; Tailwind; shadcn/ui init với token theo `ui-spec.md` mục 2 (light + dark); font Be Vietnam Pro; react-router; TanStack Query; sonner; lucide. Layout shell (sidebar + topbar) theo ui-spec mục 3, các trang rỗng có empty state. Theme toggle. Scripts: `dev`, `build`, `lint`, `typecheck`, `test` (vitest), Playwright config + `tests/visual/shell.spec.ts` chụp 4 ảnh. Proxy `/api` → backend.
 - **Acceptance:**
-  - [ ] Sidebar đủ mục ui-spec 3; điều hướng được; thu gọn được; mobile thành drawer
-  - [ ] Light/dark đúng token; không có mã màu hex trong `src/**/*.tsx`
-  - [ ] lint, typecheck, test, build pass; `ui-reviewer` APPROVE 4 ảnh shell
+  - [x] Sidebar đủ mục ui-spec 3; điều hướng được; thu gọn được; mobile thành drawer
+  - [x] Light/dark đúng token; không có mã màu hex trong `src/**/*.tsx`
+  - [x] lint, typecheck, test, build pass; `ui-reviewer` APPROVE 4 ảnh shell
 
 ### T-004 · AI client wrapper + nhật ký chi phí
 - **Status:** todo · **Owner:** agent · **Deps:** T-002 · **Size:** M
@@ -103,12 +104,13 @@
   - [ ] Helper Playwright `snap(page, name)` chụp 1280/375 × light/dark
 
 ### T-006a · Lint kiến trúc & cấu trúc backend
-- **Status:** todo · **Owner:** agent · **Deps:** T-001 · **Size:** S
+- **Status:** review (PR #3) · **Owner:** agent · **Deps:** T-001 · **Size:** S
 - **Files:** `backend/tests/test_architecture.py`, `backend/pyproject.toml` (rule ruff)
 - **Làm:** test bằng `ast` (stdlib) kiểm: thư mục/tên file, phân lớp import, `anthropic` chỉ ở `ai/client.py`, không hard-code model id, tên prompt `<task>_vN.md`, `noqa`/`type: ignore` phải có mã + lý do, thư mục cấp 1 của repo. Thêm rule ruff `N, T20, BLE, PGH, PT, RET, TID251`. Chi tiết: `docs/tasks/autorun-plan.md` mục 7.
 - **Acceptance:**
-  - [ ] Mỗi quy tắc có ít nhất 1 test chứng minh nó bắt được vi phạm (dựng file vi phạm trong `tmp_path`)
-  - [ ] Code hiện tại pass; chạy trong `pytest` nên CI tự kiểm
+  - [x] Mỗi quy tắc có ít nhất 1 test chứng minh nó bắt được vi phạm (dựng file vi phạm trong `tmp_path`)
+  - [x] Code hiện tại pass; chạy trong `pytest` nên CI tự kiểm
+- **Ghi chú:** round 1 review: REQUEST_CHANGES (MAJOR — relative import bỏ qua check phân lớp). Đã sửa, round 2: APPROVE. 1 MINOR còn lại (services/ai layer chưa cấm hết chiều import) ghi trong PR, để task sau.
 
 ### T-006b · Lint cấu trúc frontend
 - **Status:** todo · **Owner:** agent · **Deps:** T-003 · **Size:** S
