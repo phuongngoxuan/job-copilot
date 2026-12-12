@@ -278,9 +278,19 @@
 - **Acceptance:** [x] Playwright với API mock hiển thị đúng số · [x] `ui-reviewer` APPROVE
 
 ### T-027 · Lương thị trường + "Giá của bạn"
-- **Status:** todo · **Owner:** agent · **Deps:** T-026, T-020 · **Size:** M
+- **Status:** tách thành T-027a → T-027b (PR < 400 dòng) · **Owner:** agent · **Deps:** T-026, T-020 · **Size:** M
 - **Làm:** `/api/stats/salary?level=&skill=` (P25/P50/P75, n); `/api/stats/my-market-rate` (lọc JD cùng level, khớp ≥ 50% kỹ năng của bạn). UI ui-spec 4.7 (chưa có phần đàm phán).
 - **Acceptance:** [ ] n < 15 → cờ `low_confidence` · [ ] Chỉ tính JD có lương cụ thể · [ ] Test percentile
+
+### T-027a · API lương thị trường + "Giá của bạn"
+- **Status:** review (PR #24) · **Owner:** agent · **Deps:** T-026a, T-020a · **Size:** S
+- **Làm:** `GET /api/stats/salary?level=&skill=` (tổng + từng level: P25/P50/P75, n, `low_confidence`); `GET /api/stats/my-market-rate?level=` (JD có ≥ 50% kỹ năng yêu cầu nằm trong profile). Profile chưa có cột level → `level` là query param.
+- **Acceptance:** [x] n < 15 → cờ `low_confidence` · [x] Chỉ tính JD có lương cụ thể · [x] Test percentile
+
+### T-027b · UI Lương (`/salary`)
+- **Status:** todo · **Owner:** agent · **Deps:** T-027a · **Size:** S
+- **Làm:** ui-spec 4.7 (chưa có đàm phán): box/bar P25–P75 theo level, lọc kỹ năng; thẻ "Giá thị trường của bạn" với chọn level (luôn gửi `level`), n và cảnh báo "ít dữ liệu" khi `low_confidence`; so với `salary_expect_min` của profile.
+- **Acceptance:** [ ] Playwright với API mock hiển thị đúng P25/P50/P75 và n · [ ] `low_confidence` → cảnh báo · [ ] `ui-reviewer` APPROVE
 
 ### T-028 · Trang Hôm nay + Tiến độ của tôi (KPI)
 - **Status:** todo · **Owner:** agent · **Deps:** T-025, T-027 · **Size:** M

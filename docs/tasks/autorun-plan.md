@@ -82,7 +82,7 @@ Ký hiệu: ∥ = có thể chạy song song với task liền trước.
 | 17 | T-024 Tracker API | |
 | 18 | T-025 UI Tracker (Kanban) | Tách: T-025a (Kanban + kéo thả + hoàn tác) → T-025b (bảng + phễu mini) |
 | 19 | T-026 Thống kê + UI Thị trường | Tách: T-026a (API) → T-026b (UI) |
-| 20 | T-027 Lương thị trường | |
+| 20 | T-027 Lương thị trường | Tách: T-027a (API) → T-027b (UI) |
 | 21 | T-028 Hôm nay + KPI | `should_apply` chưa có (T-023 chờ T-021 human) → hiện "chưa đủ dữ liệu" |
 | 22 | T-030 Stories + STAR | |
 | 23 | T-031 Embeddings | bge-m3 để trong optional dependency group (torch nặng, CI không cài) |
@@ -172,3 +172,4 @@ PR: `gh pr create --base <branch trước> --title "T-xxx: <tiêu đề>"`, body
 | 18b | T-025b | feat/T-025b-tracker-table-funnel | #21 | review | Tab Kanban/Bảng (`useTrackerView`, localStorage `job-copilot-tracker-view`); `FunnelStrip` đọc `useApplicationFunnel` (key con của `["applications"]` → tự refetch sau đổi trạng thái); bảng < 768px thành danh sách thẻ; `StatusAge`/`NextStep`/`StatusSelect` dùng chung với thẻ Kanban |
 | 19a | T-026a | feat/T-026a-stats-api | #22 | review | `/api/stats/{skills,skills/trend,work-mode,company-type,learn-next,ai-cost}`; `weeks` = tuần lịch giờ VN (Thứ Hai), `role` = chữ trong tiêu đề; chỉ JD `ingest_status=done`; work-mode/company-type đủ mọi giá trị (kể cả 0); trend share `null` cho tuần không có JD |
 | 19b | T-026b | feat/T-026b-market-ui | #23 | review | `/market` (`components/market/*`, logic `lib/market.ts`); bộ lọc `weeks`/`role` trong URL (`useMarketFilters`); biểu đồ tự vẽ SVG/HTML (không cài được Recharts), token `--chart-1..5`; màu series theo slot; tuần không có JD → đường đứt |
+| 20a | T-027a | feat/T-027a-salary-api | #24 | review | `/api/stats/salary` (`overall` + `levels` theo thứ tự seniority, chỉ level có dữ liệu), `/api/stats/my-market-rate?level=` (profile không có level → param; khớp ≥ 50% kỹ năng yêu cầu của JD); 1 giá trị/JD = trung điểm hoặc cận duy nhất; không giới hạn tuần; `low_confidence` khi n < 15 |
