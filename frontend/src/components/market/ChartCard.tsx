@@ -14,6 +14,8 @@ interface ChartCardProps {
   className?: string;
   /** Điều khiển cạnh tiêu đề (vd. chọn level): vẫn hiện khi thẻ đang tải/lỗi để đổi được lựa chọn. */
   action?: ReactNode;
+  /** Thẻ không phải biểu đồ (danh sách ở trang Hôm nay) thì nói đúng thứ không tải được. */
+  errorMessage?: string;
   children: ReactNode;
 }
 
@@ -24,6 +26,7 @@ export function ChartCard({
   skeletonClassName = "h-48",
   className,
   action,
+  errorMessage = "Không tải được biểu đồ này.",
   children,
 }: ChartCardProps) {
   const titleId = useId();
@@ -38,7 +41,7 @@ export function ChartCard({
   } else if (state.isError) {
     body = (
       <div role="alert" className="flex flex-col items-start gap-2 text-sm">
-        <span>Không tải được biểu đồ này.</span>
+        <span>{errorMessage}</span>
         <Button
           variant="outline"
           size="sm"

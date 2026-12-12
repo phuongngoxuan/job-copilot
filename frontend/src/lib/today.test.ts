@@ -5,6 +5,7 @@ import {
   dayHeading,
   greeting,
   missingSkills,
+  shortDayLabel,
   upcomingTodos,
   vnNow,
 } from "@/lib/today";
@@ -46,6 +47,13 @@ describe("dayHeading", () => {
   it("thứ + ngày/tháng", () => {
     expect(dayHeading("2027-01-11")).toBe("Thứ Hai, 11/01");
     expect(dayHeading("2026-12-13")).toBe("Chủ Nhật, 13/12");
+  });
+});
+
+describe("shortDayLabel", () => {
+  it("thứ viết tắt + ngày/tháng", () => {
+    expect(shortDayLabel("2026-12-18")).toBe("T6 18/12");
+    expect(shortDayLabel("2026-12-20")).toBe("CN 20/12");
   });
 });
 
