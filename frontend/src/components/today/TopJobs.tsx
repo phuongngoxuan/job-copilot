@@ -53,7 +53,8 @@ function JobRow({
       <div className="flex min-w-0 flex-1 gap-3">
         <ScoreBadge score={job.final_score} className="shrink-0" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="truncate">
+          {/* Mobile: cho xuống 2 dòng để không cắt mất tên công ty — thông tin chính khi quyết định. */}
+          <p className="line-clamp-2 sm:line-clamp-none sm:truncate">
             <Link
               to={`/jobs/${job.id}`}
               className="rounded-sm font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"

@@ -129,3 +129,14 @@ test("today 1280/375 × light/dark", async ({ page }) => {
   await open(page);
   await snap(page, "today", { ready: waitForPage });
 });
+
+test("today 375 cao: thấy hết các khối dưới màn hình đầu", async ({ page }) => {
+  // Shell cuộn trong <main> nên fullPage chỉ chụp 812px đầu; viewport cao để xem được
+  // "Việc cần làm" và "Kỹ năng thiếu hay gặp" trên mobile.
+  await open(page);
+  await page.setViewportSize({ width: 375, height: 2000 });
+  await waitForPage(page);
+  await expect(skills(page)).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await page.screenshot({ path: "test-results/screens/today-mobile-tall-light.png" });
+});

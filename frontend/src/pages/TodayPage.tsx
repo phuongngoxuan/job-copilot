@@ -18,9 +18,9 @@ export function TodayPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <p className="text-xl font-semibold">
+        <h2 className="text-2xl font-semibold">
           {greeting(now.hour)} <span aria-hidden="true">👋</span>
-        </p>
+        </h2>
         <p className="text-sm text-muted-foreground">{dayHeading(now.date)}</p>
       </div>
       <KpiCards />

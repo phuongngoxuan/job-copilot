@@ -10,5 +10,5 @@ class TodaySummary(BaseModel):
     new_since_yesterday: int  # JDs added since yesterday 00:00 Vietnam time
     very_good: int  # untriaged (status new) JDs scoring ≥ VERY_GOOD_SCORE
     upcoming_interviews: int  # applications in "interview" whose next date is today or later
-    applied_this_week: int  # applications with applied_at in this Vietnam calendar week (Mon–Sun)
+    applied_this_week: int  # applications with applied_at in this Vietnam week, Monday → today
     apply_target_week: int
