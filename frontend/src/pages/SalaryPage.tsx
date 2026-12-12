@@ -56,7 +56,7 @@ export function SalaryPage() {
     chart = (
       <div
         aria-busy="true"
-        className="flex flex-col gap-4 rounded-lg border border-border p-4 lg:col-span-2"
+        className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 lg:col-span-2"
       >
         <span className="sr-only">Đang tải số liệu lương…</span>
         <Skeleton className="h-5 w-32" />
