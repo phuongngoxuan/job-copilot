@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, Inbox as InboxIcon, RefreshCw, SearchX } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { EmptyState } from "@/components/EmptyState";
 import { JobCardList } from "@/components/inbox/JobCardList";
@@ -16,8 +16,9 @@ import {
   useJobFilters,
 } from "@/hooks/useJobFilters";
 import { useInboxShortcuts } from "@/hooks/useInboxShortcuts";
-import { useJobs, useReanalyzeJobs, useSetJobStatus } from "@/hooks/useJobs";
-import type { JobStatus } from "@/types/job";
+import { useJob, useJobs, useReanalyzeJobs, useSetJobStatus } from "@/hooks/useJobs";
+import { useShell } from "@/hooks/useShell";
+import type { InboxLocationState, JobStatus, JobSummary } from "@/types/job";
 
 // Nút nhỏ (32px) đủ cho chuột, nhưng trên mobile cần vùng chạm ≥ 40px.
 const TAP = "h-10 md:h-8";
@@ -57,11 +58,36 @@ export function InboxPage() {
   const [activeId, setActiveId] = useState<number | null>(null);
   const [panelId, setPanelId] = useState<number | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
+  // JD được dialog Thêm JD yêu cầu mở (JD mới, hoặc JD cũ khi trùng). Có thể KHÔNG nằm ở trang
+  // hiện tại (JD cũ thêm từ lâu) → tải riêng theo id. Query này nằm dưới JOBS_KEY nên Lưu/Bỏ qua/
+  // Phân tích lại trong panel làm nó tải lại cùng danh sách, panel không hiện dữ liệu cũ.
+  const [pinnedId, setPinnedId] = useState<number | null>(null);
+  const [pinnedPreview, setPinnedPreview] = useState<JobSummary | null>(null);
+  const pinnedQuery = useJob(pinnedId);
+  const pinnedJob: JobSummary | null =
+    pinnedQuery.data ?? (pinnedPreview?.id === pinnedId ? pinnedPreview : null);
+  const shell = useShell();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   // Chỉ tính các dòng đang hiển thị: đổi bộ lọc/trang không được để hành động hàng loạt
   // chạm vào JD mà người dùng không còn nhìn thấy.
   const selectedIds = jobs.filter((j) => selected.has(j.id)).map((j) => j.id);
-  const panelJob = jobs.find((j) => j.id === panelId) ?? null;
+  // Có trong danh sách thì ưu tiên bản của danh sách (cùng nguồn với bảng).
+  const panelJob =
+    jobs.find((j) => j.id === panelId) ?? (pinnedJob?.id === panelId ? pinnedJob : null);
+
+  useEffect(() => {
+    const state = location.state as InboxLocationState | null;
+    const id = state?.openJobId;
+    if (id === undefined) return;
+    setPinnedId(id);
+    setPinnedPreview(state?.openJob ?? null);
+    setPanelId(id);
+    setActiveId(id);
+    // Xoá state khỏi history: reload hay Back/Forward không được tự bật lại panel.
+    navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
+  }, [location, navigate]);
   // Sắp xếp không phải "lọc": đổi sort mà rỗng vẫn là Inbox trống thật.
   const hasFilters =
     filtersToSearchParams({
@@ -115,8 +141,12 @@ export function InboxPage() {
 
   useEffect(() => {
     // Dọn panelId "mồ côi" (xem trên), để JD đó không tự bật lại panel nếu sau này quay lại list.
-    if (panelId !== null && jobsQuery.isSuccess && panelJob === null) setPanelId(null);
-  }, [panelId, panelJob, jobsQuery.isSuccess]);
+    // Ngoại lệ: JD được ghim (từ dialog Thêm JD) đang tải theo id — chưa phải "mồ côi".
+    const pinnedLoading = pinnedId === panelId && pinnedQuery.isPending;
+    if (panelId !== null && jobsQuery.isSuccess && panelJob === null && !pinnedLoading) {
+      setPanelId(null);
+    }
+  }, [panelId, panelJob, jobsQuery.isSuccess, pinnedId, pinnedQuery.isPending]);
 
   useEffect(() => {
     // Tương tự cho dòng đang chọn: JD rời danh sách thì bỏ chọn, J tiếp theo bắt đầu từ dòng 1.
@@ -204,7 +234,7 @@ export function InboxPage() {
         title="Inbox đang trống"
         description="Thêm JD đầu tiên (dán text, URL, hoặc ảnh) để bắt đầu."
         actionLabel="Thêm JD"
-        onAction={() => toast.info("Thêm JD sẽ có ở bản sau (T-016)")}
+        onAction={() => shell?.openAddJob()}
       />
     );
   } else {
@@ -305,7 +335,11 @@ export function InboxPage() {
 
       <JobPanel
         job={panelJob}
-        onClose={() => setPanelId(null)}
+        onClose={() => {
+          setPanelId(null);
+          setPinnedId(null);
+          setPinnedPreview(null);
+        }}
         onSetStatus={(id, status) => changeStatus([id], status)}
         onReanalyze={(id) => reanalyze.mutate([id])}
         busy={setStatus.isPending || reanalyze.isPending}

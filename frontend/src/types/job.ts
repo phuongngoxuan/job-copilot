@@ -39,6 +39,30 @@ export interface JobSummary {
   created_at: string;
 }
 
+export interface JobDetail extends JobSummary {
+  raw_text: string;
+  rule_score: number | null;
+  ai_score: number | null;
+}
+
+/** POST /api/jobs và /reanalyze. `message` khác null = đã lưu JD nhưng AI lỗi (HTTP 202). */
+export interface JobIngestResult {
+  job: JobDetail;
+  message: string | null;
+}
+
+/** Đúng một trong hai: text dán vào hoặc URL để backend tự tải. */
+export type JobCreateInput = { text: string } | { url: string };
+
+/**
+ * router state khi điều hướng tới /jobs để mở sẵn panel một JD (từ dialog Thêm JD).
+ * `openJob` (nếu có) chỉ để hiện ngay trong lúc Inbox tải bản mới nhất theo id.
+ */
+export interface InboxLocationState {
+  openJobId?: number;
+  openJob?: JobSummary;
+}
+
 export interface JobPage {
   items: JobSummary[];
   total: number;

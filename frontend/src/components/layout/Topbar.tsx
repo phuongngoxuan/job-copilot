@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface TopbarProps {
   onOpenMobileNav: () => void;
+  onAddJob: () => void;
 }
 
 function pageTitleFor(pathname: string): string {
@@ -19,7 +20,7 @@ function pageTitleFor(pathname: string): string {
 
 // ui-spec mục 3: topbar 56px — tiêu đề trang, tìm kiếm ⌘K, "+ Thêm JD",
 // nút theme, trạng thái chi phí AI hôm nay.
-export function Topbar({ onOpenMobileNav }: TopbarProps) {
+export function Topbar({ onOpenMobileNav, onAddJob }: TopbarProps) {
   const location = useLocation();
 
   return (
@@ -57,7 +58,9 @@ export function Topbar({ onOpenMobileNav }: TopbarProps) {
         <Button
           size="sm"
           aria-label="Thêm JD"
-          onClick={() => toast.info("Thêm JD sẽ có ở bản sau (T-016)")}
+          aria-keyshortcuts="N"
+          title="Thêm JD (N)"
+          onClick={onAddJob}
         >
           <Plus className="h-4 w-4" />
           <span className="hidden sm:inline">Thêm JD</span>
