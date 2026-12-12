@@ -130,6 +130,18 @@ async def test_filter_by_level_and_skill(db_session: AsyncSession) -> None:
     assert [b.level for b in stats.levels] == ["senior"]
 
 
+async def test_null_level_is_grouped_and_filtered_as_unknown(db_session: AsyncSession) -> None:
+    await _job(db_session, level=None, salary_min=20)
+    await _job(db_session, level="unknown", salary_min=30)
+    await _job(db_session, level="senior", salary_min=60)
+
+    everything = await salary_stats_service.get_salary(db_session)
+    unknown = await salary_stats_service.get_salary(db_session, level="unknown")
+
+    assert [(b.level, b.n) for b in everything.levels] == [("senior", 1), ("unknown", 2)]
+    assert unknown.overall.n == 2
+
+
 async def test_no_data_gives_empty_band(db_session: AsyncSession) -> None:
     stats = await salary_stats_service.get_salary(db_session)
 
