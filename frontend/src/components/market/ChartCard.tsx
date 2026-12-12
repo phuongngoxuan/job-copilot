@@ -12,6 +12,8 @@ interface ChartCardProps {
   state: { isPending: boolean; isError: boolean; refetch: () => unknown };
   skeletonClassName?: string;
   className?: string;
+  /** Điều khiển cạnh tiêu đề (vd. chọn level): vẫn hiện khi thẻ đang tải/lỗi để đổi được lựa chọn. */
+  action?: ReactNode;
   children: ReactNode;
 }
 
@@ -21,6 +23,7 @@ export function ChartCard({
   state,
   skeletonClassName = "h-48",
   className,
+  action,
   children,
 }: ChartCardProps) {
   const titleId = useId();
@@ -54,6 +57,7 @@ export function ChartCard({
         </h2>
         {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
       </div>
+      {action}
       {body}
     </section>
   );

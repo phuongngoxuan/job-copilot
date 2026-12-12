@@ -21,8 +21,6 @@ import {
 } from "@/lib/salary";
 import type { MyMarketRate } from "@/types/stats";
 
-const LOW_CONFIDENCE_N = 15; // khớp LOW_CONFIDENCE_N ở backend salary_stats_service
-
 const EXPECTATION_TEXT: Record<Expectation, string> = {
   below: "thấp hơn P25 thị trường — bạn có thể đòi cao hơn.",
   within: "nằm trong khoảng thị trường.",
@@ -78,9 +76,8 @@ function RateBody({ rate, expect }: { rate: MyMarketRate; expect: number | null 
           className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
-          <span>
-            Ít dữ liệu: chỉ {rate.n} JD (cần ≥ {LOW_CONFIDENCE_N}) — coi đây là ước lượng thô.
-          </span>
+          {/* Không in ngưỡng (15): ngưỡng thuộc backend, cờ low_confidence đã là nguồn duy nhất. */}
+          <span>Ít dữ liệu: chỉ {rate.n} JD — coi đây là ước lượng thô.</span>
         </p>
       ) : null}
       {expect === null ? (
@@ -110,8 +107,7 @@ export function MyMarketRateCard({ level, onLevelChange, state, expect }: MyMark
       skeletonClassName="h-28"
       // Mobile: thẻ của riêng bạn lên đầu — đó là câu trả lời chính của trang (ui-spec 1.1).
       className="order-first lg:order-none"
-    >
-      <div className="flex flex-col gap-4">
+      action={
         <Select
           value={level}
           onValueChange={(value) => {
@@ -130,8 +126,9 @@ export function MyMarketRateCard({ level, onLevelChange, state, expect }: MyMark
             ))}
           </SelectContent>
         </Select>
-        {state.data ? <RateBody rate={state.data} expect={expect} /> : null}
-      </div>
+      }
+    >
+      {state.data ? <RateBody rate={state.data} expect={expect} /> : null}
     </ChartCard>
   );
 }

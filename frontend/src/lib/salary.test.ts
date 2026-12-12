@@ -66,6 +66,10 @@ describe("axisMax / positionOf", () => {
     expect(axisMax([band(null, null, null, 0)], null)).toBe(10);
   });
 
+  it("lương mong muốn quá cao bị kẹp ở 1,5× P75 lớn nhất", () => {
+    expect(axisMax([band(20, 28, 35)], 500)).toBe(60);
+  });
+
   it("vị trí % trên trục, kẹp trong 0–100", () => {
     expect(positionOf(20, 40)).toBe(50);
     expect(positionOf(80, 40)).toBe(100);

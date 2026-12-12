@@ -50,7 +50,11 @@ const AXIS_STEP = 10;
  * lương mong muốn để vạch đó không rơi ra ngoài biểu đồ.
  */
 export function axisMax(bands: SalaryBand[], expect: number | null): number {
-  const top = Math.max(0, expect ?? 0, ...bands.map((b) => b.p75 ?? 0));
+  const dataTop = Math.max(0, ...bands.map((b) => b.p75 ?? 0));
+  // Lương mong muốn quá cao (vd. 500 tr) không được ép mọi bar thành vạch mỏng: kẹp ở 1,5× P75
+  // lớn nhất, vạch mong muốn khi đó nằm ở mép phải (positionOf kẹp 100%).
+  const wanted = expect === null ? 0 : dataTop > 0 ? Math.min(expect, dataTop * 1.5) : expect;
+  const top = Math.max(dataTop, wanted);
   return Math.max(AXIS_STEP, Math.ceil(top / AXIS_STEP) * AXIS_STEP);
 }
 

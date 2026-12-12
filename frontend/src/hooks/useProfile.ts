@@ -28,6 +28,11 @@ export function useSaveProfile() {
     mutationFn: saveProfile,
     // Server trả hồ sơ đã normalize (alias → tên chuẩn, gộp trùng) → đặt thẳng vào cache
     // để form hiện đúng cái đã lưu mà không cần GET thêm.
-    onSuccess: (saved) => client.setQueryData(PROFILE_KEY, saved),
+    // Thống kê phụ thuộc kỹ năng của profile (`owned` ở Thị trường, "Giá của bạn" ở Lương)
+    // → làm cũ để lần mở trang sau tính lại theo hồ sơ mới.
+    onSuccess: (saved) => {
+      client.setQueryData(PROFILE_KEY, saved);
+      void client.invalidateQueries({ queryKey: ["stats"] });
+    },
   });
 }
