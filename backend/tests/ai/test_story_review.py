@@ -73,6 +73,12 @@ async def test_too_many_suggestions_is_rejected_then_retried(
     assert len(fake_llm.calls) == 2
 
 
+def test_blank_suggestions_do_not_count_toward_the_cap() -> None:
+    real = [f"gợi ý {i}" for i in range(MAX_STORY_SUGGESTIONS)]
+    result = StoryAssessment.model_validate(_ok(suggestions=[*real, "  "]))
+    assert result.suggestions == real
+
+
 def test_prompt_file_exists_and_mentions_the_tool() -> None:
     prompt = (PROMPTS_DIR / f"{PROMPT_VERSION}.md").read_text(encoding="utf-8")
     assert TOOL_NAME in prompt

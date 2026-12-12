@@ -95,6 +95,11 @@ async def review_story(session: AsyncSession, story_id: int, get_client: AIClien
     except (LLMError, ToolCallError) as exc:
         logger.warning("story %s review failed: %s", story_id, exc)
         raise StoryReviewUnavailableError(MSG_AI_FAILED) from exc
+    except ValueError as exc:
+        # A config mistake (model_fast missing from MODEL_PRICES): logged loudly for the owner,
+        # but the user still gets the "try later" message instead of a bare 500.
+        logger.exception("story %s review: AI client misconfigured", story_id)
+        raise StoryReviewUnavailableError(MSG_AI_FAILED) from exc
 
     word_count = count_words(story)
     issues: list[StoryIssue] = []

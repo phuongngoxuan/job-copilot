@@ -172,6 +172,16 @@ async def test_review_without_api_key_raises_user_message(db_session: AsyncSessi
         await story_service.review_story(db_session, created.id, no_key)
 
 
+async def test_review_unpriced_model_raises_user_message(
+    db_session: AsyncSession, fake_ai_client: AIClient
+) -> None:
+    created = await story_service.create_story(db_session, _story_in())
+    fake_ai_client.settings = fake_ai_client.settings.model_copy(update={"model_fast": "claude-unpriced"})
+
+    with pytest.raises(StoryReviewUnavailableError, match=MSG_AI_FAILED):
+        await story_service.review_story(db_session, created.id, lambda: fake_ai_client)
+
+
 async def test_review_missing_story_raises_not_found(
     db_session: AsyncSession, fake_ai_client: AIClient
 ) -> None:

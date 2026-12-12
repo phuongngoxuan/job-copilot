@@ -71,11 +71,14 @@ class StoryAssessment(BaseModel):
         "not only what 'we'/'the team' did."
     )
     suggestions: list[str] = Field(
-        max_length=MAX_STORY_SUGGESTIONS,
         description="0-5 short hints in Vietnamese on what to add or cut. Never rewrite the story.",
     )
 
     @field_validator("suggestions")
     @classmethod
-    def _drop_blank(cls, values: list[str]) -> list[str]:
-        return [v.strip() for v in values if v.strip()]
+    def _drop_blank_then_cap(cls, values: list[str]) -> list[str]:
+        # Blanks dropped before counting: 5 real hints plus a stray " " must not cost a retry.
+        cleaned = [v.strip() for v in values if v.strip()]
+        if len(cleaned) > MAX_STORY_SUGGESTIONS:
+            raise ValueError(f"at most {MAX_STORY_SUGGESTIONS} suggestions, got {len(cleaned)}")
+        return cleaned
