@@ -158,3 +158,5 @@ PR: `gh pr create --base <branch trước> --title "T-xxx: <tiêu đề>"`, body
 | 6 | T-004 | feat/T-004-ai-client | #7 | review | Giá model trong config cần người xác minh |
 | 7 | T-005a | feat/T-005a-test-fixtures | #8 | review | |
 | 8 | T-010 | feat/T-010-jobs-model | #9 | review | MINOR: giới hạn 1 MB tsvector → T-013 chặn text > 30k |
+| 9 | T-012 | feat/T-012-url-fetch | #10 | review | IP pinning chống DNS rebinding; T-013 dùng `fetch_url_text` |
+| 10 | T-011 | feat/T-011-jd-extraction | #11 | review | `extract_job(text, client)`; lương USD quy đổi bằng code (`ai/salary.py`); script thật chưa chạy (không có API key) |
