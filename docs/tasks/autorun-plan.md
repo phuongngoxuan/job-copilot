@@ -149,4 +149,11 @@ PR: `gh pr create --base <branch trước> --title "T-xxx: <tiêu đề>"`, body
 
 | # | Task | Branch | PR | Status | Ghi chú |
 |---|---|---|---|---|---|
-| 0 | autorun-plan | chore/autorun-plan | | doing | |
+| 0 | autorun-plan | chore/autorun-plan | #1 | review | |
+| 1 | T-001 | feat/T-001-backend-skeleton | #2 | review | |
+| 2 | T-006a | feat/T-006a-architecture-lint | #3 | review | |
+| 3 | T-002 | feat/T-002-database | #4 | review | |
+| 4 | T-003 | feat/T-003-frontend-skeleton | #5 | review | |
+| 5 | T-006b | feat/T-006b-frontend-structure-lint | #6 | review | Từng blocked vì push cần duyệt (blocked.md, đã xử lý) |
+| 6 | T-004 | feat/T-004-ai-client | #7 | review | Giá model trong config cần người xác minh |
+| 7 | T-005a | feat/T-005a-test-fixtures | #8 | review | |

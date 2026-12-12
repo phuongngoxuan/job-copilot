@@ -1,0 +1,23 @@
+Tuyển dụng: AI Engineer (Python, LLM) - Junior/Middle
+
+Về chúng tôi
+Startup lĩnh vực giáo dục, đang xây dựng trợ lý học tập dùng mô hình ngôn ngữ lớn cho học sinh THPT. Đội kỹ thuật 12 người, văn phòng tại Đống Đa, Hà Nội, hỗ trợ làm việc hybrid 2 ngày/tuần ở nhà.
+
+Bạn sẽ làm gì
+• Xây dựng pipeline RAG: chia nhỏ tài liệu, tạo embedding, tìm kiếm lai (vector + từ khoá).
+• Viết API bằng FastAPI, triển khai trên Kubernetes.
+• Thiết kế bộ đánh giá (eval) cho chất lượng câu trả lời, theo dõi chi phí gọi LLM.
+• Thử nghiệm prompt, structured output, tool use.
+
+Chúng tôi cần
+• 1+ năm kinh nghiệm Python; hiểu async, type hints, Pydantic.
+• Đã làm sản phẩm thật với API của Claude, OpenAI hoặc mô hình mã nguồn mở.
+• Biết PostgreSQL; biết pgvector hoặc Qdrant là điểm cộng.
+• Ứng viên chuyển từ web developer (Node.js/React) sang AI được chào đón nếu có dự án cá nhân minh hoạ.
+
+Đãi ngộ
+• Lương: 20 - 40 triệu đồng/tháng tuỳ năng lực.
+• Ngân sách học tập 5 triệu/năm, máy MacBook.
+• Cổ phần ưu đãi (ESOP) sau 1 năm.
+
+Ứng tuyển qua form trên website công ty, đính kèm link GitHub.

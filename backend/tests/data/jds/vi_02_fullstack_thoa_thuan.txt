@@ -1,0 +1,24 @@
+[HN] TUYỂN FULLSTACK DEVELOPER (REACT/NODE) - LƯƠNG THOẢ THUẬN
+
+Công ty phần mềm 150 nhân sự, chuyên outsource cho khách hàng Nhật Bản, cần tuyển 03 Fullstack Developer.
+
+Mô tả công việc:
++ Tham gia phát triển hệ thống quản lý nhân sự cho khách hàng Nhật.
++ Xây dựng giao diện bằng React, Next.js; backend bằng Node.js (Express).
++ Làm việc theo mô hình Scrum, daily meeting với BrSE.
++ Viết tài liệu kỹ thuật, ước lượng công việc.
+
+Yêu cầu ứng viên:
++ Từ 3 năm kinh nghiệm phát triển web.
++ Nắm vững JavaScript/TypeScript, React hooks, Redux hoặc Zustand.
++ Biết MySQL hoặc PostgreSQL, viết được câu truy vấn phức tạp.
++ Biết tiếng Nhật N3 là lợi thế lớn.
+
+Quyền lợi:
++ Mức lương: Thoả thuận theo năng lực (trao đổi khi phỏng vấn).
++ Phụ cấp tiếng Nhật 1 - 3 triệu/tháng.
++ Cơ hội onsite Nhật Bản 3 - 6 tháng.
++ Làm việc thứ 2 - thứ 6, nghỉ thứ 7, chủ nhật.
+
+Địa chỉ: Thanh Xuân, Hà Nội.
+Liên hệ: Phòng Hành chính - Nhân sự, hr@example.com

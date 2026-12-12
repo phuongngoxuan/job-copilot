@@ -1,0 +1,25 @@
+Machine Learning Engineer - LLM Applications
+
+Location: Hanoi (Hybrid) | Employment type: Full-time | Level: Mid-Senior
+
+The role
+Join our applied AI team to ship LLM-powered features to more than one million users. You will take prototypes from research and turn them into reliable production systems.
+
+Responsibilities
+* Build retrieval-augmented generation (RAG) pipelines and evaluation harnesses.
+* Fine-tune and serve open-weight models; compare them with hosted models on cost and quality.
+* Instrument latency, token usage and cost; set budgets and alerts.
+* Collaborate with product managers to define measurable success metrics.
+
+Requirements
+* 3+ years of software engineering, at least 1 year working on ML or LLM systems.
+* Proficient in Python, PyTorch, and vector databases (pgvector, Qdrant, or Weaviate).
+* Practical knowledge of prompt engineering, structured outputs and tool calling.
+* Experience with experiment tracking (MLflow or Weights and Biases) is a plus.
+
+We offer
+* Competitive salary, negotiable based on experience.
+* GPU budget for side experiments and conference sponsorship.
+* MacBook Pro, 14 days of paid leave, yearly company trip.
+
+Apply with your CV and a short note about an LLM project you are proud of.

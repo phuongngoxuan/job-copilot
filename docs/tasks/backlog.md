@@ -86,22 +86,23 @@
   - [x] lint, typecheck, test, build pass; `ui-reviewer` APPROVE 4 ảnh shell
 
 ### T-004 · AI client wrapper + nhật ký chi phí
-- **Status:** todo · **Owner:** agent · **Deps:** T-002 · **Size:** M
+- **Status:** review (PR #7) · **Owner:** agent · **Deps:** T-002 · **Size:** M
 - **Files:** `backend/app/ai/client.py`, `backend/app/db/models.py` (bảng `ai_calls`), migration, `backend/tests/fakes.py`, `backend/tests/test_ai_client.py`
+- **Ghi chú:** thực tế `fake_llm` ở `tests/conftest.py` và test ở `tests/ai/test_client.py` (rule kiến trúc T-006a). Review round 1: APPROVE (5 MINOR, đã sửa 4). Giá model trong config cần người xác minh.
 - **Làm:** hàm `call(task, model, system, messages, tools=None, tool_choice=None, prompt_version, max_tokens)`; retry 3 lần (backoff 1s/2s/4s) với 429/5xx/timeout; timeout 60s; ghi `ai_calls` (token vào/ra/cache, cost tính từ bảng giá trong config, latency, success, error). Hỗ trợ `cache_control` cho system prompt. **Budget guard:** tổng chi phí hôm nay ≥ `AI_DAILY_BUDGET_USD` → raise `BudgetExceeded`. Fixture `fake_llm` trả response định sẵn theo `task`.
 - **Acceptance:**
-  - [ ] Test: retry khi 529/timeout rồi thành công; hết retry → lỗi có thông điệp rõ
-  - [ ] Test: mỗi lần gọi ghi đúng 1 dòng `ai_calls` (cả khi lỗi)
-  - [ ] Test: vượt budget → `BudgetExceeded`, không gọi API
-  - [ ] Không file nào khác import `anthropic` (test grep)
+  - [x] Test: retry khi 529/timeout rồi thành công; hết retry → lỗi có thông điệp rõ
+  - [x] Test: mỗi lần gọi ghi đúng 1 dòng `ai_calls` (cả khi lỗi)
+  - [x] Test: vượt budget → `BudgetExceeded`, không gọi API
+  - [x] Không file nào khác import `anthropic` (test grep)
 
 ### T-005a · Hạ tầng test: JD mẫu + helper chụp ảnh
-- **Status:** todo · **Owner:** agent · **Deps:** T-002, T-003 · **Size:** S
+- **Status:** review (PR #8) · **Owner:** agent · **Deps:** T-002, T-003 · **Size:** S
 - **Files:** `backend/tests/data/jds/*.txt` (10 JD mẫu ẩn danh, VN + EN), `frontend/tests/visual/helpers.ts`
-- **Ghi chú:** tách từ T-005 (08/12) — seed cần các bảng jobs/profile/stories/applications chưa tồn tại ở Sprint 0.
+- **Ghi chú:** tách từ T-005 (08/12) — seed cần các bảng jobs/profile/stories/applications chưa tồn tại ở Sprint 0. Review round 1: APPROVE (2 MINOR + 2 NIT, đã xử lý). `shell.spec.ts` đã chuyển sang dùng `snap`; timeout Playwright 120s (dev server compile lần đầu chậm trên máy yếu).
 - **Acceptance:**
-  - [ ] 10 file JD (≥ 4 tiếng Việt, ≥ 4 tiếng Anh, có JD ghi lương USD và "Thoả thuận")
-  - [ ] Helper Playwright `snap(page, name)` chụp 1280/375 × light/dark
+  - [x] 10 file JD (≥ 4 tiếng Việt, ≥ 4 tiếng Anh, có JD ghi lương USD và "Thoả thuận")
+  - [x] Helper Playwright `snap(page, name)` chụp 1280/375 × light/dark
 
 ### T-006a · Lint kiến trúc & cấu trúc backend
 - **Status:** review (PR #3) · **Owner:** agent · **Deps:** T-001 · **Size:** S
@@ -113,12 +114,14 @@
 - **Ghi chú:** round 1 review: REQUEST_CHANGES (MAJOR — relative import bỏ qua check phân lớp). Đã sửa, round 2: APPROVE. 1 MINOR còn lại (services/ai layer chưa cấm hết chiều import) ghi trong PR, để task sau.
 
 ### T-006b · Lint cấu trúc frontend
-- **Status:** todo · **Owner:** agent · **Deps:** T-003 · **Size:** S
+- **Status:** review (PR #6) · **Owner:** agent · **Deps:** T-003 · **Size:** S
 - **Files:** `frontend/scripts/check-structure.mjs`, `frontend/scripts/check-structure.test.ts`, `frontend/package.json`
 - **Làm:** script Node không dependency: tên file pages/components/hooks, `fetch` chỉ trong `src/api`, không hex trong `.tsx`, thư mục cấp 1 của `src/`; gắn vào `npm run lint`; thêm rule eslint `no-restricted-imports` nếu cần.
 - **Acceptance:**
-  - [ ] Vitest chứng minh mỗi quy tắc bắt được vi phạm mẫu
-  - [ ] `npm run lint` chạy script; code hiện tại pass
+  - [x] Vitest chứng minh mỗi quy tắc bắt được vi phạm mẫu
+  - [x] `npm run lint` chạy script; code hiện tại pass
+- **Ghi chú:** review round 1: REQUEST_CHANGES (đã sửa ef891d5). Round 2: APPROVE; đã sửa thêm MINOR "isMain lệch khi có symlink → lint im lặng pass" và thêm test cho file `.ts` trong components. MINOR còn lại: `scripts/*.test.ts` chưa được `tsc` kiểm, eslint chưa lint `.mjs` (đề xuất cho người).
+- **Progress (2026-12-10):** code + checks xong, commit 772f953 trên `feat/T-006b-frontend-structure-lint`. `git push` từng bị chặn vì cần người duyệt; phiên 2026-12-10 sau đó push được và mở PR #6 (base `feat/T-003-frontend-skeleton`).
 
 ---
 

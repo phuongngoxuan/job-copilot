@@ -1,10 +1,34 @@
 """Application settings, read from environment variables (and an optional `.env` file)."""
 
+from decimal import Decimal
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import BaseModel, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class ModelPrice(BaseModel):
+    """USD per 1 million tokens. Decimal (not float) so summed costs don't drift."""
+
+    input: Decimal
+    output: Decimal
+    cache_read: Decimal = Decimal(0)
+    cache_write: Decimal = Decimal(0)
+
+
+def _default_model_prices() -> dict[str, ModelPrice]:
+    # VERIFY against https://www.anthropic.com/pricing before relying on cost numbers: these are
+    # list prices at the time of writing. Override without a code change via the MODEL_PRICES env
+    # var (JSON). Cache read ≈ 0.1× input, cache write (5-minute TTL) ≈ 1.25× input.
+    return {
+        "claude-haiku-5-5": ModelPrice(
+            input=Decimal("1"), output=Decimal("5"), cache_read=Decimal("0.1"), cache_write=Decimal("1.25")
+        ),
+        "claude-sonnet-5-5": ModelPrice(
+            input=Decimal("3"), output=Decimal("15"), cache_read=Decimal("0.3"), cache_write=Decimal("3.75")
+        ),
+    }
 
 
 class Settings(BaseSettings):
@@ -25,6 +49,8 @@ class Settings(BaseSettings):
     model_fast: str = "claude-haiku-5-5"
     model_smart: str = "claude-sonnet-5-5"
     ai_daily_budget_usd: float = 1.0
+    ai_timeout_seconds: float = 60.0
+    model_prices: dict[str, ModelPrice] = Field(default_factory=_default_model_prices)
 
     app_password: SecretStr = SecretStr("")
 

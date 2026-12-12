@@ -1,0 +1,23 @@
+Data Engineer
+
+Company: a regional e-commerce marketplace operating in five Southeast Asian countries.
+Office: Ho Chi Minh City or Hanoi, Vietnam.
+
+Responsibilities
+1. Build and maintain batch and streaming pipelines (Airflow, Spark, Kafka).
+2. Model data in the warehouse (BigQuery) using dbt, with tests and documentation.
+3. Work with analysts to define metrics and data contracts.
+4. Monitor data quality and fix pipeline incidents.
+
+Qualifications
+1. 2+ years of data engineering experience.
+2. Strong SQL and Python.
+3. Experience with at least one cloud data warehouse.
+4. Understanding of data modelling (star schema, slowly changing dimensions).
+
+Benefits
+1. 13th-month salary and performance bonus.
+2. Health insurance for you and your family.
+3. Learning budget and internal tech talks every Friday.
+
+Note: salary is not listed in this posting; it will be discussed with shortlisted candidates.
