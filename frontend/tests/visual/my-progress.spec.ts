@@ -52,6 +52,8 @@ test("KPI có số: giá trị · mục tiêu · trạng thái · sparkline", as
   await expect(u5).toContainText("≥ 5/7 ngày");
   await expect(u5).toContainText("Chưa đạt");
   await expect(u5.getByRole("img", { name: /8 tuần/ })).toBeVisible();
+  // Nhãn cho trình đọc màn hình: ngày và giá trị phải tách nhau, không đọc thành "16/115/7".
+  await expect(u5.getByRole("img")).toHaveAccessibleName(/16\/11: 5\/7 ngày; 23\/11: 6\/7 ngày/);
 
   const u10 = card(page, /Chi phí AI/);
   await expect(u10).toContainText("3,42 USD");
