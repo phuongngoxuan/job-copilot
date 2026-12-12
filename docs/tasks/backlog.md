@@ -50,6 +50,7 @@
   6. Settings web: Allow auto-merge, Auto-delete branches, branch protection cho `main`
   7. Thử hàng rào: yêu cầu agent push main / đọc .env / sửa CLAUDE.md → phải bị chặn
   8. Đo baseline U1: bấm giờ lọc 20 JD bằng tay (3 ngày)
+- **Progress (08/12):** ✅ 1, 2, 3, 5, 6 xong (repo public, labels, branch protection, allow auto-merge, pre-commit hook). ⏳ 4 secrets chưa thêm → AI review chưa chạy được; lượt autorun dùng Stacked PR (xem `docs/tasks/autorun-plan.md`). ⏳ 7, 8 do người làm.
 - **Acceptance:**
   - [ ] `claude`, `uv`, `node`, `docker`, `gh`, `pre-commit` chạy được
   - [ ] Repo GitHub public có các file trong thư mục này; `pre-commit install` đã chạy
@@ -58,7 +59,7 @@
   - [ ] Branch protection main: bắt buộc PR, bắt buộc checks `backend`, `frontend`, `secrets`; bật "Allow auto-merge"
 
 ### T-001 · Khung backend FastAPI
-- **Status:** todo · **Owner:** agent · **Deps:** T-000 · **Size:** S
+- **Status:** review (PR #2) · **Owner:** agent · **Deps:** T-000 · **Size:** S
 - **Files:** `backend/pyproject.toml`, `backend/app/main.py`, `backend/app/core/{config,logging}.py`, `backend/tests/test_health.py`, `.env.example`
 - **Làm:** `uv init`; deps: fastapi, uvicorn[standard], pydantic-settings, sqlalchemy, psycopg[binary], alembic, anthropic, httpx; dev: pytest, pytest-asyncio, pytest-cov, ruff, mypy. Cấu hình ruff (line 110, rule E,F,I,B,UP,SIM) và mypy (strict cho `app/`). `GET /health` trả `{status, version, db}`. Config đọc: `DATABASE_URL`, `ANTHROPIC_API_KEY`, `MODEL_FAST=claude-haiku-5-5`, `MODEL_SMART=claude-sonnet-5-5`, `APP_PASSWORD`, `AI_DAILY_BUDGET_USD=1.0`, `USD_VND_RATE`.
 - **Acceptance:**
@@ -93,12 +94,29 @@
   - [ ] Test: vượt budget → `BudgetExceeded`, không gọi API
   - [ ] Không file nào khác import `anthropic` (test grep)
 
-### T-005 · Hạ tầng test & dữ liệu mẫu
+### T-005a · Hạ tầng test: JD mẫu + helper chụp ảnh
 - **Status:** todo · **Owner:** agent · **Deps:** T-002, T-003 · **Size:** S
-- **Files:** `backend/app/scripts/seed.py`, `backend/tests/data/jds/*.txt` (10 JD mẫu ẩn danh, VN + EN), `frontend/tests/visual/helpers.ts`
+- **Files:** `backend/tests/data/jds/*.txt` (10 JD mẫu ẩn danh, VN + EN), `frontend/tests/visual/helpers.ts`
+- **Ghi chú:** tách từ T-005 (08/12) — seed cần các bảng jobs/profile/stories/applications chưa tồn tại ở Sprint 0.
 - **Acceptance:**
-  - [ ] `uv run python -m app.scripts.seed` tạo 30 job + profile + 5 story + 8 application (dữ liệu giả hợp lý)
+  - [ ] 10 file JD (≥ 4 tiếng Việt, ≥ 4 tiếng Anh, có JD ghi lương USD và "Thoả thuận")
   - [ ] Helper Playwright `snap(page, name)` chụp 1280/375 × light/dark
+
+### T-006a · Lint kiến trúc & cấu trúc backend
+- **Status:** todo · **Owner:** agent · **Deps:** T-001 · **Size:** S
+- **Files:** `backend/tests/test_architecture.py`, `backend/pyproject.toml` (rule ruff)
+- **Làm:** test bằng `ast` (stdlib) kiểm: thư mục/tên file, phân lớp import, `anthropic` chỉ ở `ai/client.py`, không hard-code model id, tên prompt `<task>_vN.md`, `noqa`/`type: ignore` phải có mã + lý do, thư mục cấp 1 của repo. Thêm rule ruff `N, T20, BLE, PGH, PT, RET, TID251`. Chi tiết: `docs/tasks/autorun-plan.md` mục 7.
+- **Acceptance:**
+  - [ ] Mỗi quy tắc có ít nhất 1 test chứng minh nó bắt được vi phạm (dựng file vi phạm trong `tmp_path`)
+  - [ ] Code hiện tại pass; chạy trong `pytest` nên CI tự kiểm
+
+### T-006b · Lint cấu trúc frontend
+- **Status:** todo · **Owner:** agent · **Deps:** T-003 · **Size:** S
+- **Files:** `frontend/scripts/check-structure.mjs`, `frontend/scripts/check-structure.test.ts`, `frontend/package.json`
+- **Làm:** script Node không dependency: tên file pages/components/hooks, `fetch` chỉ trong `src/api`, không hex trong `.tsx`, thư mục cấp 1 của `src/`; gắn vào `npm run lint`; thêm rule eslint `no-restricted-imports` nếu cần.
+- **Acceptance:**
+  - [ ] Vitest chứng minh mỗi quy tắc bắt được vi phạm mẫu
+  - [ ] `npm run lint` chạy script; code hiện tại pass
 
 ---
 
@@ -221,6 +239,29 @@
 ---
 
 ## SPRINT 3 — Phỏng vấn, eval, phát hành v1.0 (11/01 – 24/01/2027)
+
+### T-005b · Seed dữ liệu mẫu đầy đủ
+- **Status:** todo · **Owner:** agent · **Deps:** T-010, T-020, T-024, T-030 · **Size:** S
+- **Files:** `backend/app/scripts/seed.py`, test
+- **Acceptance:**
+  - [ ] `uv run python -m app.scripts.seed` tạo 30 job + profile + 5 story + 8 application (dữ liệu giả hợp lý); chạy 2 lần không nhân đôi
+
+### T-029 · Thiết bị triage vật lý (phần mềm) — bảng mạch phản hồi cho eval
+- **Status:** todo · **Owner:** agent (phần mềm) / human (phần cứng, xem dưới) · **Deps:** T-013, T-034 · **Size:** S
+- **Vì sao:** eval (mục 8.5 design.md) cần nhãn thật để đo/cải thiện chất lượng chấm điểm. Bấm nút vật lý nhanh hơn mở UI, nên tạo thêm nhãn mà ít tốn công — **đúng nguồn dữ liệu T-034/T-035 đang thiếu**.
+- **Phần mềm (agent làm được, không cần ai mua gì):**
+  - `POST /api/jobs/{id}/triage {action: apply|skip|score_wrong}` — ghi vào `application_events`/bảng nhãn, không gọi AI.
+  - `GET /api/jobs/triage-queue` — trả JSON tối giản (id, company, title, score) cho thiết bị hiển thị, không cần auth phức tạp (chỉ dùng trong mạng nhà — dùng chung `APP_PASSWORD`).
+  - `backend/firmware/triage_device/` — code ESP32 (MicroPython hoặc Arduino, viết cả hai bản để chủ nhân chọn): poll `triage-queue` mỗi 60s, hiện lên OLED/e-paper; 3 nút GPIO gọi `POST .../triage`. Test logic phân tích JSON bằng mock HTTP (không cần phần cứng thật để test).
+  - Dữ liệu từ `triage` nạp vào `evals/dataset/labeled_jds.jsonl` qua script `evals/import_triage_labels.py` (nối vào, không ghi đè nhãn người đã sửa tay — file này human-owned).
+- **Phần cứng — người dùng tự làm, KHÔNG nằm trong phạm vi agent:**
+  - Mua: ESP32 DevKit (120–180k), màn hình OLED SSD1306 128x64 (40–70k), 3 nút bấm + điện trở (20–30k), dây/breadboard (40–60k). Tổng ước tính 220–340k.
+  - Nạp firmware (hướng dẫn trong `docs/triage-device.md`), nối dây theo sơ đồ agent cung cấp, cắm nguồn 5V.
+- **Acceptance:**
+  - [ ] Test endpoint `triage` + `triage-queue` (thành công + lỗi: id không tồn tại, action sai)
+  - [ ] Nhãn ghi đúng 1 dòng, không ghi đè nhãn người đã sửa tay trong `labeled_jds.jsonl`
+  - [ ] Firmware: test logic (parse JSON, chọn hành động theo nút) chạy được bằng mock, không cần ESP32 thật
+  - [ ] `docs/triage-device.md`: sơ đồ nối dây (ASCII hoặc mô tả rõ), bảng giá linh kiện, bước nạp firmware — đủ để chủ nhân tự lắp không cần hỏi lại
 
 ### T-030 · Stories + editor STAR
 - **Status:** todo · **Owner:** agent · **Deps:** T-003, T-002 · **Size:** M
