@@ -345,9 +345,20 @@
   - [ ] `docs/triage-device.md`: sơ đồ nối dây (ASCII hoặc mô tả rõ), bảng giá linh kiện, bước nạp firmware — đủ để chủ nhân tự lắp không cần hỏi lại
 
 ### T-030 · Stories + editor STAR
-- **Status:** todo · **Owner:** agent · **Deps:** T-003, T-002 · **Size:** M
+- **Status:** doing · **Owner:** agent · **Deps:** T-003, T-002 · **Size:** M
 - **Làm:** bảng `stories` (design 6.1), CRUD, UI ui-spec 4.8 (chưa có đính kèm). Nút "Đánh giá story" (Haiku): thiếu số liệu / thiếu vai trò cá nhân / quá dài.
 - **Acceptance:** [ ] CRUD + test · [ ] `ui-reviewer` APPROVE
+- **Tách (autorun):** T-030a (bảng + API CRUD + đánh giá AI) → T-030b (UI `/stories`).
+
+#### T-030a · Stories API + đánh giá story
+- **Status:** review · **Owner:** agent · **Deps:** T-002, T-004
+- **Làm:** bảng `stories` (chưa có cột `embedding` — T-031 thêm cùng embedder); `GET/POST /api/stories`, `GET/PUT/DELETE /api/stories/{id}`; `POST /api/stories/{id}/review` (model_fast, tool use): thiếu số liệu / thiếu vai trò cá nhân bằng LLM, "quá dài" đếm bằng code.
+- **Acceptance:** [x] CRUD + test (thành công + lỗi mỗi endpoint) · [x] review: story bọc trong `<story>`, output validate Pydantic, lỗi AI → 503 có thông báo, không lưu gì
+
+#### T-030b · UI Câu chuyện (`/stories`)
+- **Status:** todo · **Owner:** agent · **Deps:** T-030a
+- **Làm:** ui-spec 4.8: lưới thẻ story, editor STAR (4 ô + Metrics + Tech + Tags, chưa có đính kèm), nút "Đánh giá story" hiện gợi ý (không tự sửa).
+- **Acceptance:** [ ] vitest cho logic form · [ ] `ui-reviewer` APPROVE
 
 ### T-031 · Embeddings
 - **Status:** todo · **Owner:** agent · **Deps:** T-030 · **Size:** S
