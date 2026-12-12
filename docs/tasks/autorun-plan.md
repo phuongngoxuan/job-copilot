@@ -80,7 +80,7 @@ Ký hiệu: ∥ = có thể chạy song song với task liền trước.
 | 15 | T-017 UI Chi tiết JD | |
 | 16 | T-020 Profile API + UI | Tách: T-020a (API) → T-020b (UI) |
 | 17 | T-024 Tracker API | |
-| 18 | T-025 UI Tracker (Kanban) | |
+| 18 | T-025 UI Tracker (Kanban) | Tách: T-025a (Kanban + kéo thả + hoàn tác) → T-025b (bảng + phễu mini) |
 | 19 | T-026 Thống kê + UI Thị trường | |
 | 20 | T-027 Lương thị trường | |
 | 21 | T-028 Hôm nay + KPI | `should_apply` chưa có (T-023 chờ T-021 human) → hiện "chưa đủ dữ liệu" |
@@ -168,3 +168,4 @@ PR: `gh pr create --base <branch trước> --title "T-xxx: <tiêu đề>"`, body
 | 16a | T-020a | feat/T-020a-profile-api | #17 | review | `GET/PUT /api/profile` (PUT ghi đè, upsert 1 dòng `id=1`), `GET /api/profile/skill-options`; kỹ năng `[{name, level}]` đã normalize; GET chưa có hồ sơ → rỗng, `updated_at: null` |
 | 16b | T-020b | feat/T-020b-profile-ui | #18 | review | `/settings` form Hồ sơ (`components/settings/*`, logic `lib/profileForm.ts`); `useProfile`/`useSaveProfile`/`useSkillOptions`; loại công ty gợi ý theo enum `product/outsource/startup/bank`; `INVALID_FIELD` trong `lib/utils.ts` |
 | 17 | T-024 | feat/T-024-tracker-api | #19 | review | `/api/applications` CRUD (409 `existing_id` khi JD đã có; PATCH đổi status → 1 event qua `_set_status`, khoá dòng), `GET /api/applications/funnel` (`stages` theo bước xa nhất từng đạt, `current`, `total`); tự điền `applied_at` khi vào applied+ |
+| 18a | T-025a | feat/T-025a-tracker-kanban | #20 | review | `/tracker` Kanban (`components/tracker/*`, logic `lib/tracker.ts`); `useApplications`/`useMoveApplication` (optimistic, rollback theo thẻ, toast Hoàn tác gửi kèm `applied_at` cũ); kéo thả HTML5 (không cài được @dnd-kit) + Select đổi trạng thái; follow-up T-024b (undo backend), T-025c (nút Theo dõi) |
