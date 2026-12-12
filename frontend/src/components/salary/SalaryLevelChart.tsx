@@ -26,7 +26,11 @@ export function SalaryLevelChart({ bands, expect }: SalaryLevelChartProps) {
                   {bandLabel(band.level)}
                 </span>
                 {band.low_confidence ? (
-                  <Badge variant="outline" className="shrink-0 border-warning/40 text-warning">
+                  // Chữ text-foreground: amber trên nền trắng chỉ ~2,6:1, không đạt 4,5:1.
+                  <Badge
+                    variant="outline"
+                    className="shrink-0 border-warning/50 bg-warning/15 text-foreground"
+                  >
                     Ít dữ liệu
                   </Badge>
                 ) : null}

@@ -39,7 +39,12 @@ export function ChartCard({
     body = (
       <div role="alert" className="flex flex-col items-start gap-2 text-sm">
         <span>Không tải được biểu đồ này.</span>
-        <Button variant="outline" size="sm" onClick={() => void state.refetch()}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-10 sm:h-9"
+          onClick={() => void state.refetch()}
+        >
           <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
           Thử lại
         </Button>

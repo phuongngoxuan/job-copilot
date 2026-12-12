@@ -148,6 +148,17 @@ test("mobile 375px: không tràn ngang", async ({ page }) => {
     .toBe(375);
 });
 
+test("salary phần dưới (trục + chú giải) 1280/375 × light/dark", async ({ page }) => {
+  await open(page, "data", "/salary?level=senior");
+  // Trang cuộn trong <main> của shell nên ảnh fullPage không thấy phần dưới → cuộn tới rồi chụp.
+  await snap(page, "salary-bottom", {
+    ready: async (p) => {
+      await waitForChart(p);
+      await p.getByText("P50 (trung vị)").scrollIntoViewIfNeeded();
+    },
+  });
+});
+
 test("salary 1280/375 × light/dark", async ({ page }) => {
   await open(page, "data", "/salary?level=senior");
   await snap(page, "salary", {

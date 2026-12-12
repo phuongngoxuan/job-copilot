@@ -47,7 +47,7 @@ function RateBody({ rate, expect }: { rate: MyMarketRate; expect: number | null 
         <p className="text-muted-foreground">
           Hồ sơ chưa có kỹ năng nào, nên chưa lọc được JD hợp với bạn.
         </p>
-        <Button asChild size="sm" variant="outline">
+        <Button asChild size="sm" variant="outline" className="h-10 sm:h-9">
           <Link to="/settings">Thêm kỹ năng</Link>
         </Button>
       </div>
@@ -102,7 +102,7 @@ export function MyMarketRateCard({ level, onLevelChange, state, expect }: MyMark
   return (
     <ChartCard
       title="Giá thị trường của bạn"
-      description="JD cùng level mà bạn có ≥ 50% kỹ năng yêu cầu"
+      description="JD cùng level, khớp phần lớn kỹ năng yêu cầu với hồ sơ của bạn"
       state={state}
       skeletonClassName="h-28"
       // Mobile: thẻ của riêng bạn lên đầu — đó là câu trả lời chính của trang (ui-spec 1.1).

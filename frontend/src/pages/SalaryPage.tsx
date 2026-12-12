@@ -54,9 +54,20 @@ export function SalaryPage() {
   let chart;
   if (salary.isPending) {
     chart = (
-      <div aria-busy="true" className="lg:col-span-2">
+      <div
+        aria-busy="true"
+        className="flex flex-col gap-4 rounded-lg border border-border p-4 lg:col-span-2"
+      >
         <span className="sr-only">Đang tải số liệu lương…</span>
-        <Skeleton className="h-80" />
+        <Skeleton className="h-5 w-32" />
+        {/* Cùng hình với các hàng level (nhãn + bar + dòng số) để không nhảy layout khi có dữ liệu. */}
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="flex flex-col gap-1.5">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-48" />
+          </div>
+        ))}
       </div>
     );
   } else if (salary.isError) {
