@@ -67,10 +67,11 @@ export function KpiCard({ item, weeks }: KpiCardProps) {
       <div>
         <div className="flex items-center justify-between gap-3">
           {value !== null ? (
-            <p className="min-w-0 text-2xl font-semibold leading-tight tabular-nums">{value}</p>
+            // 32px = cỡ "số KPI" của ui-spec 2.3, giống thẻ KPI trang Hôm nay.
+            <p className="min-w-0 text-[2rem] font-semibold leading-tight tabular-nums">{value}</p>
           ) : (
             // Gạch ngang thay cho số: "chưa có" khác "bằng 0".
-            <p className="text-2xl font-semibold leading-tight text-muted-foreground" aria-hidden="true">
+            <p className="text-[2rem] font-semibold leading-tight text-muted-foreground" aria-hidden="true">
               —
             </p>
           )}

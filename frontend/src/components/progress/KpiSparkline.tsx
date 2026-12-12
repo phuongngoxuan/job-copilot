@@ -21,7 +21,13 @@ interface KpiSparklineProps {
  */
 export function KpiSparkline({ item, title, weeks }: KpiSparklineProps) {
   const numbers = item.weekly.filter((v): v is number => v !== null);
-  if (numbers.length === 0) return null;
+  if (numbers.length === 0) {
+    // KPI có số nhưng backend không chia theo tuần (U3, U6, U8 tính trên toàn bộ dữ liệu):
+    // nói rõ thay vì để trống, người đọc khỏi tưởng sparkline bị lỗi.
+    return item.value !== null ? (
+      <p className="text-xs text-muted-foreground">Chưa có số theo tuần (tính trên toàn bộ dữ liệu).</p>
+    ) : null;
+  }
 
   const max = Math.max(...numbers);
   const segments = lineSegments(item.weekly, {

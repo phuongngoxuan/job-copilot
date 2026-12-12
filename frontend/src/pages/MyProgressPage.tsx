@@ -21,8 +21,12 @@ export function MyProgressPage() {
         {Array.from({ length: KPI_COUNT }, (_, i) => (
           <li key={i} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
             <Skeleton className="h-4 w-40" />
-            <Skeleton className="h-8 w-24" />
+            <div className="flex items-center justify-between gap-3">
+              <Skeleton className="h-9 w-24" />
+              <Skeleton className="h-5 w-20 rounded-full" />
+            </div>
             <Skeleton className="h-3 w-32" />
+            <Skeleton className="h-8 w-[120px]" />
           </li>
         ))}
       </ul>
