@@ -351,9 +351,9 @@
 - **Tách (autorun):** T-030a (bảng + API CRUD + đánh giá AI) → T-030b (UI `/stories`).
 
 #### T-030a · Stories API + đánh giá story
-- **Status:** doing · **Owner:** agent · **Deps:** T-002, T-004
+- **Status:** review · **Owner:** agent · **Deps:** T-002, T-004
 - **Làm:** bảng `stories` (chưa có cột `embedding` — T-031 thêm cùng embedder); `GET/POST /api/stories`, `GET/PUT/DELETE /api/stories/{id}`; `POST /api/stories/{id}/review` (model_fast, tool use): thiếu số liệu / thiếu vai trò cá nhân bằng LLM, "quá dài" đếm bằng code.
-- **Acceptance:** [ ] CRUD + test (thành công + lỗi mỗi endpoint) · [ ] review: story bọc trong `<story>`, output validate Pydantic, lỗi AI → 503 có thông báo, không lưu gì
+- **Acceptance:** [x] CRUD + test (thành công + lỗi mỗi endpoint) · [x] review: story bọc trong `<story>`, output validate Pydantic, lỗi AI → 503 có thông báo, không lưu gì
 
 #### T-030b · UI Câu chuyện (`/stories`)
 - **Status:** todo · **Owner:** agent · **Deps:** T-030a
