@@ -273,9 +273,9 @@
 - **Acceptance:** [x] Test SQL với dữ liệu seed cho kết quả biết trước
 
 ### T-026b · UI Thị trường (`/market`)
-- **Status:** todo · **Owner:** agent · **Deps:** T-026a · **Size:** S
+- **Status:** review (PR #23) · **Owner:** agent · **Deps:** T-026a · **Size:** S
 - **Làm:** ui-spec 4.6 dùng API của T-026a: lọc 4/8/12 tuần + vai trò; bar ngang top 20 (màu khác cho kỹ năng đã có); line xu hướng 5 kỹ năng; donut work mode; bar loại công ty; thẻ "Nên học tiếp" (`high_score_share` null → "chưa có JD điểm ≥ 65").
-- **Acceptance:** [ ] Playwright với API mock hiển thị đúng số · [ ] `ui-reviewer` APPROVE
+- **Acceptance:** [x] Playwright với API mock hiển thị đúng số · [x] `ui-reviewer` APPROVE
 
 ### T-027 · Lương thị trường + "Giá của bạn"
 - **Status:** todo · **Owner:** agent · **Deps:** T-026, T-020 · **Size:** M

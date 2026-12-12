@@ -29,6 +29,15 @@
     --success-foreground: 0 0% 100%;
     --warning: 38 92% 45%;
     --warning-foreground: 0 0% 100%;
+    /*
+     * Màu biểu đồ (T-026b): 5 màu phân loại đã qua validator CVD của skill dataviz cho cả
+     * light (nền trắng) và dark (nền --card). Dùng theo thứ tự cố định, không xoay vòng.
+     */
+    --chart-1: 212 75% 51%;
+    --chart-2: 20 90% 57%;
+    --chart-3: 168 100% 36%;
+    --chart-4: 41 100% 47%;
+    --chart-5: 336 77% 72%;
   }
 
   .dark {
@@ -50,6 +59,11 @@
     --success-foreground: 0 0% 100%;
     --warning: 38 92% 55%;
     --warning-foreground: 0 0% 100%;
+    --chart-1: 211 84% 56%;
+    --chart-2: 20 80% 52%;
+    --chart-3: 169 100% 33%;
+    --chart-4: 40 95% 42%;
+    --chart-5: 335 72% 59%;
   }
 
   * {
