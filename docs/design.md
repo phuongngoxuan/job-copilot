@@ -305,13 +305,24 @@ CREATE INDEX ON stories USING hnsw (embedding vector_cosine_ops);
 -- Ứng tuyển
 CREATE TABLE applications (
   id          SERIAL PRIMARY KEY,
-  job_id      INTEGER REFERENCES jobs(id) ON DELETE CASCADE,
+  job_id      INTEGER NOT NULL UNIQUE REFERENCES jobs(id) ON DELETE CASCADE, -- 1 JD = 1 thẻ
   status      VARCHAR(15) NOT NULL DEFAULT 'saved', -- saved|applied|screening|interview|offer|rejected|ghosted
-  applied_at  DATE,
+  applied_at  DATE,                       -- tự điền ngày hôm nay khi chuyển sang applied+ nếu đang trống
   next_step   TEXT,
   next_date   DATE,
   notes       TEXT,
+  status_changed_at TIMESTAMPTZ DEFAULT now(), -- "số ngày ở cột hiện tại" (đỏ > 14 ngày)
+  created_at  TIMESTAMPTZ DEFAULT now(),
   updated_at  TIMESTAMPTZ DEFAULT now()
+);
+
+-- Lịch sử đổi trạng thái (T-024) — nguồn cho phễu và KPI. Chỉ thêm, không sửa.
+CREATE TABLE application_events (
+  id             SERIAL PRIMARY KEY,
+  application_id INTEGER NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+  from_status    VARCHAR(15),             -- NULL = lúc tạo
+  to_status      VARCHAR(15) NOT NULL,
+  created_at     TIMESTAMPTZ DEFAULT now()
 );
 
 -- Tài liệu chuẩn bị phỏng vấn
@@ -369,7 +380,8 @@ ALIASES = {
 | DELETE | `/jobs/{id}` | Xóa | 2 |
 | GET/PUT | `/profile` | Xem/sửa hồ sơ | 3 |
 | POST | `/jobs/{id}/fit` | Phân tích phù hợp bằng Sonnet | 3 |
-| GET/POST/PATCH | `/applications` | Tracker | 4 |
+| GET/POST/PATCH | `/applications` | Tracker (+ `GET/DELETE /applications/{id}`; 409 nếu JD đã có thẻ) | 4 |
+| GET | `/applications/funnel` | Phễu saved→applied→screening→interview→offer: số đã tới mỗi bước + tỉ lệ chuyển đổi | 4 |
 | POST | `/ingest/gmail/run` | Chạy lấy email thủ công | 5 |
 | GET | `/stats/skills?weeks=8` | Top kỹ năng theo tuần | 6 |
 | GET | `/stats/salary?skill=python` | Phân bố lương | 6 |
