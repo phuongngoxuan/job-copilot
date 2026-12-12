@@ -138,6 +138,24 @@ async def test_get_ai_cost(client: AsyncClient) -> None:
     assert body["total_usd"] == 0
 
 
+async def test_get_kpis(client: AsyncClient) -> None:
+    resp = await client.get("/api/stats/kpi", params={"weeks": 4})
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body["weeks"]) == 4
+    assert [i["key"] for i in body["items"]] == [f"U{n}" for n in range(1, 13)]
+    assert all(len(i["weekly"]) in (0, 4) for i in body["items"])
+
+
+@pytest.mark.parametrize("weeks", [1, 53])
+async def test_get_kpis_weeks_out_of_range_is_422(client: AsyncClient, weeks: int) -> None:
+    # 1 week is rejected too: a sparkline needs at least two points.
+    resp = await client.get("/api/stats/kpi", params={"weeks": weeks})
+
+    assert resp.status_code == 422
+
+
 @pytest.mark.parametrize("days", [0, 91])
 async def test_get_ai_cost_days_out_of_range_is_422(client: AsyncClient, days: int) -> None:
     resp = await client.get("/api/stats/ai-cost", params={"days": days})
