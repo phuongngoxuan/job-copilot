@@ -26,20 +26,25 @@ export const SAMPLE_SKILLS: SkillsStats = {
   skills: SKILL_ROWS.map(([skill, count, owned]) => ({ skill, count, share: count / 40, owned })),
 };
 
-const WEEKS = ["2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07"];
-const TOTALS = [10, 0, 12, 8];
+const BASE_TOTALS = [10, 0, 12, 8];
 
-function trendFor(skills: string[]): SkillTrend {
+/** `weeks` tuần thứ Hai liên tiếp, kết thúc ở 2026-12-07; tổng JD lặp lại mẫu BASE_TOTALS. */
+function trendFor(skills: string[], weeks = 4): SkillTrend {
+  const last = Date.UTC(2026, 11, 7);
+  const weekDays = Array.from({ length: weeks }, (_, i) =>
+    new Date(last - (weeks - 1 - i) * 7 * 86_400_000).toISOString().slice(0, 10),
+  );
+  const totals = weekDays.map((_, i) => BASE_TOTALS[(i + 4 - (weeks % 4)) % 4] ?? 0);
   return {
-    weeks: WEEKS,
-    totals: TOTALS,
+    weeks: weekDays,
+    totals,
     series: skills.map((skill, i) => {
-      const counts = TOTALS.map((total) => Math.min(total, Math.max(0, total - 2 - i)));
+      const counts = totals.map((total) => Math.min(total, Math.max(0, total - 2 - i)));
       return {
         skill,
         counts,
         // Tuần không có JD → null (backend), đường phải đứt chứ không rơi về 0%.
-        shares: counts.map((count, w) => (TOTALS[w] ? count / (TOTALS[w] ?? 1) : null)),
+        shares: counts.map((count, w) => (totals[w] ? count / (totals[w] ?? 1) : null)),
       };
     }),
   };
@@ -101,7 +106,10 @@ export async function mockStatsApi(
       const empty = mode === "empty";
       const bodies: Record<string, unknown> = {
         "/api/stats/skills": empty ? { ...SAMPLE_SKILLS, total_jobs: 0, skills: [] } : SAMPLE_SKILLS,
-        "/api/stats/skills/trend": trendFor(url.searchParams.getAll("skills")),
+        "/api/stats/skills/trend": trendFor(
+          url.searchParams.getAll("skills"),
+          Number(url.searchParams.get("weeks")) || 4,
+        ),
         "/api/stats/work-mode": empty ? emptyCategory(WORK_MODE) : WORK_MODE,
         "/api/stats/company-type": empty ? emptyCategory(COMPANY_TYPE) : COMPANY_TYPE,
         "/api/stats/learn-next": empty

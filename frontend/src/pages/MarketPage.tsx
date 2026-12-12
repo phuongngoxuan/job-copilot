@@ -96,7 +96,8 @@ export function MarketPage() {
 
   const topSkills = skills.data?.skills.map((s) => s.skill) ?? [];
   const [picked, setPicked] = useState<TrendSlots | null>(null);
-  // Chưa tự chọn thì theo top 5 của bộ lọc hiện tại.
+  // Chưa tự chọn thì theo top 5 của bộ lọc hiện tại. Đã tự chọn thì giữ nguyên khi đổi bộ lọc:
+  // người dùng đang theo dõi các kỹ năng đó và muốn so sánh chúng qua các khoảng thời gian/vai trò.
   const slots = picked ?? defaultTrendSlots(topSkills);
   const trend = useSkillTrend(
     filters,

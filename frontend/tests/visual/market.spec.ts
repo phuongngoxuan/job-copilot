@@ -105,6 +105,40 @@ test("xu hướng: mặc định 5 kỹ năng đầu, bỏ chọn một kỹ nă
   await expect(picker.getByRole("button", { name: "react" })).toBeDisabled();
 });
 
+test("xu hướng: bỏ chọn hết → không còn đường cũ, nhắc chọn kỹ năng", async ({ page }) => {
+  await open(page);
+  await waitForCharts(page);
+  await expect(page.getByRole("img", { name: /Xu hướng/ })).toBeVisible();
+  const picker = page.getByRole("group", { name: "Chọn kỹ năng cho xu hướng" });
+  for (const skill of ["python", "docker", "postgresql", "fastapi", "aws"]) {
+    await picker.getByRole("button", { name: skill }).click();
+  }
+  await expect(page.getByText("Chọn ít nhất một kỹ năng để xem xu hướng.")).toBeVisible();
+  await expect(page.getByRole("img", { name: /Xu hướng/ })).toHaveCount(0);
+});
+
+test("lọc vai trò không khớp → Xoá bộ lọc vai trò xoá cả URL lẫn ô nhập", async ({ page }) => {
+  await open(page, "empty", "/market?role=xyz");
+  await expect(page.getByText("Không có JD nào khớp bộ lọc")).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Xoá bộ lọc vai trò" }).click();
+  await expect(page).not.toHaveURL(/role=/);
+  await expect(page.getByLabel("Vai trò")).toHaveValue("");
+  // Bản nháp cũ không được ghi đè lại URL sau debounce.
+  await page.waitForTimeout(600);
+  await expect(page).not.toHaveURL(/role=/);
+  await expect(page.getByText("Chưa đủ dữ liệu thị trường")).toBeVisible();
+});
+
+test("mobile 375px, 12 tuần: trục tuần không tràn ngang", async ({ page }) => {
+  await open(page, "data", "/market?weeks=12");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await waitForCharts(page);
+  await expect(page.getByRole("img", { name: /Xu hướng/ })).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBe(375);
+});
+
 test("chưa có JD → empty state dẫn về Inbox", async ({ page }) => {
   await open(page, "empty");
   await expect(page.getByText("Chưa đủ dữ liệu thị trường")).toBeVisible({ timeout: 20_000 });
@@ -112,10 +146,13 @@ test("chưa có JD → empty state dẫn về Inbox", async ({ page }) => {
 });
 
 test("lỗi tải → Thử lại", async ({ page }) => {
-  await open(page, "error");
-  await expect(page.getByRole("button", { name: "Thử lại" }).first()).toBeVisible({
-    timeout: 15_000,
-  });
+  const api = await open(page, "error");
+  const retry = page.getByRole("button", { name: "Thử lại" }).first();
+  await expect(retry).toBeVisible({ timeout: 15_000 });
+  const skillCalls = () => api.requests.filter((r) => r.path === "/api/stats/skills").length;
+  const before = skillCalls();
+  await retry.click();
+  await expect.poll(skillCalls).toBeGreaterThan(before);
 });
 
 test("mobile 375px: không tràn ngang", async ({ page }) => {

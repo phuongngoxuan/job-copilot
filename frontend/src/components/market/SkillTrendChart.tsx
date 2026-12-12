@@ -27,11 +27,16 @@ function axisMax(data: SkillTrend): number {
  * (non-scaling-stroke giữ nét 2px), còn điểm và nhãn là HTML định vị theo % — chữ không bị méo.
  * Kèm bảng số liệu cho trình đọc màn hình và để đọc số chính xác.
  */
-export function SkillTrendChart({ options, slots, onToggle, data }: SkillTrendChartProps) {
+export function SkillTrendChart({ options, slots, onToggle, data: raw }: SkillTrendChartProps) {
   const full = !slots.includes(null);
   const pickable = [...new Set([...slots.filter((s): s is string => s !== null), ...options])];
   const slotOf = (skill: string) => slots.indexOf(skill);
+  // Query giữ dữ liệu cũ (keepPreviousData) trong lúc tải lại, và cả khi bị tắt vì bỏ chọn hết →
+  // chỉ vẽ kỹ năng đang được chọn, nếu không sẽ còn đường của kỹ năng vừa bỏ.
+  const data = raw && { ...raw, series: raw.series.filter((s) => slotOf(s.skill) !== -1) };
   const max = data ? axisMax(data) : 0.1;
+  // > 6 tuần thì nhãn dd/mm trên màn hẹp chồng lên nhau → mobile chỉ hiện tuần chẵn.
+  const sparseLabels = (data?.weeks.length ?? 0) > 6;
 
   return (
     <div className="flex flex-col gap-4">
@@ -59,7 +64,11 @@ export function SkillTrendChart({ options, slots, onToggle, data }: SkillTrendCh
         })}
       </div>
       {!data || data.series.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Chọn ít nhất một kỹ năng để xem xu hướng.</p>
+        <p className="text-sm text-muted-foreground">
+          {slots.some((s) => s !== null)
+            ? "Chưa có số liệu cho các kỹ năng đã chọn."
+            : "Chọn ít nhất một kỹ năng để xem xu hướng."}
+        </p>
       ) : (
         <>
           <div
@@ -117,10 +126,29 @@ export function SkillTrendChart({ options, slots, onToggle, data }: SkillTrendCh
                 }),
             )}
           </div>
-          <div className="ml-10 mr-2 flex justify-between text-xs text-muted-foreground tabular-nums">
-            {data.weeks.map((w) => (
-              <span key={w}>{weekLabel(w)}</span>
-            ))}
+          <div
+            className="relative ml-10 mr-2 h-4 text-xs text-muted-foreground tabular-nums"
+            aria-hidden="true"
+          >
+            {data.weeks.map((w, i) => {
+              const last = data.weeks.length - 1;
+              const left = last === 0 ? 0 : (i / last) * 100;
+              return (
+                <span
+                  key={w}
+                  // Nhãn căn giữa đúng điểm của tuần; nhãn đầu/cuối căn mép để không tràn khung.
+                  className={cn(
+                    "absolute whitespace-nowrap",
+                    i === 0 ? "" : i === last ? "-translate-x-full" : "-translate-x-1/2",
+                    // Đếm từ tuần cuối (tuần mới nhất luôn hiện) để 2 nhãn hiện không bao giờ liền nhau.
+                    sparseLabels && (last - i) % 2 === 1 ? "hidden sm:inline" : "",
+                  )}
+                  style={{ left: `${left}%` }}
+                >
+                  {weekLabel(w)}
+                </span>
+              );
+            })}
           </div>
           <details className="text-sm">
             <summary className="cursor-pointer text-xs text-muted-foreground">Xem bảng số liệu</summary>
