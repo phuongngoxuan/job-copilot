@@ -8,6 +8,7 @@ import type {
   SkillsStats,
   SkillTrend,
 } from "@/types/stats";
+import type { TodaySummary } from "@/types/today";
 
 // Hàm gọi /api/stats (T-026a). Component dùng hook trong src/hooks/useMarketStats.ts.
 
@@ -49,6 +50,10 @@ export function fetchSalary(skill: string, signal?: AbortSignal): Promise<Salary
 export function fetchMyMarketRate(level: string, signal?: AbortSignal): Promise<MyMarketRate> {
   const params = new URLSearchParams({ level });
   return apiRequest<MyMarketRate>(`/api/stats/my-market-rate?${params}`, { signal });
+}
+
+export function fetchToday(signal?: AbortSignal): Promise<TodaySummary> {
+  return apiRequest<TodaySummary>("/api/stats/today", { signal });
 }
 
 export function fetchLearnNext(filters: MarketFilters, signal?: AbortSignal): Promise<LearnNext> {

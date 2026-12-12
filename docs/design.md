@@ -396,6 +396,7 @@ ALIASES = {
 | GET | `/stats/skills?weeks=8` | Top kỹ năng theo tuần | 6 |
 | GET | `/stats/salary?skill=python` | Phân bố lương | 6 |
 | GET | `/stats/ai-cost` | Tổng chi phí AI theo ngày | 6 |
+| GET | `/stats/today` | 4 thẻ KPI trang Hôm nay (JD mới từ hôm qua, rất hợp ≥ 80, PV sắp tới, apply tuần này / 10), giờ VN | 7 |
 | CRUD | `/stories` | Kho câu chuyện STAR | 7 |
 | POST | `/jobs/{id}/interview-prep` | Sinh bộ câu hỏi + gợi ý trả lời | 8 |
 | POST | `/mock-interview/{job_id}/sessions` | Bắt đầu 1 buổi mock | 10 |

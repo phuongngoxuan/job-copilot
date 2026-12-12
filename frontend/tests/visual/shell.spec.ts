@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mockTodayPage } from "./fixtures/today";
 import { snap } from "./helpers";
 
 // T-003 acceptance: chụp 4 ảnh shell (1280/375 x light/dark) để tự xem lại
@@ -14,6 +15,8 @@ async function waitForShell(page: Page): Promise<void> {
 }
 
 test("shell 1280/375 × light/dark", async ({ page }) => {
+  // "/" là trang Hôm nay (T-028b) gọi 5 API — mock để ảnh shell không đầy thông báo lỗi.
+  await mockTodayPage(page);
   await page.goto("/");
   await snap(page, "shell", { ready: waitForShell });
 });

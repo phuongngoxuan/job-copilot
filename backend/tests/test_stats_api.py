@@ -156,6 +156,31 @@ async def test_get_kpis_weeks_out_of_range_is_422(client: AsyncClient, weeks: in
     assert resp.status_code == 422
 
 
+async def test_get_today(client: AsyncClient, seeded: None) -> None:
+    resp = await client.get("/api/stats/today")
+
+    assert resp.status_code == 200
+    body = resp.json()
+    # The seeded JD was created "now", so it is one of today's new JDs.
+    assert body["new_since_yesterday"] == 1
+    assert body["apply_target_week"] == 10
+    assert set(body) == {
+        "today",
+        "new_since_yesterday",
+        "very_good",
+        "upcoming_interviews",
+        "applied_this_week",
+        "apply_target_week",
+    }
+
+
+async def test_post_today_is_405(client: AsyncClient) -> None:
+    # Read-only summary: there is nothing to create.
+    resp = await client.post("/api/stats/today")
+
+    assert resp.status_code == 405
+
+
 @pytest.mark.parametrize("days", [0, 91])
 async def test_get_ai_cost_days_out_of_range_is_422(client: AsyncClient, days: int) -> None:
     resp = await client.get("/api/stats/ai-cost", params={"days": days})
