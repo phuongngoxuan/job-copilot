@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import type { Application } from "@/types/application";
 
-import { daysInStatus, groupByStatus, isStale, STALE_AFTER_DAYS, withStatus } from "./tracker";
+import {
+  daysInStatus,
+  formatConversion,
+  groupByStatus,
+  isStale,
+  parseTrackerView,
+  sortForTable,
+  STALE_AFTER_DAYS,
+  withStatus,
+} from "./tracker";
 
 function app(id: number, overrides: Partial<Application> = {}): Application {
   return {
@@ -66,6 +75,39 @@ describe("groupByStatus", () => {
       app(2, { status_changed_at: "2026-12-05T00:00:00Z" }),
     ]);
     expect(groups.saved.map((a) => a.id)).toEqual([2, 1]);
+  });
+});
+
+describe("sortForTable (dạng bảng)", () => {
+  it("theo thứ tự cột của Kanban, trong cùng trạng thái thẻ mới đổi lên trước", () => {
+    const rows = sortForTable([
+      app(1, { status: "interview" }),
+      app(2, { status: "saved", status_changed_at: "2026-12-01T00:00:00Z" }),
+      app(3, { status: "saved", status_changed_at: "2026-12-05T00:00:00Z" }),
+      app(4, { status: "rejected" }),
+    ]);
+    expect(rows.map((a) => a.id)).toEqual([3, 2, 1, 4]);
+  });
+});
+
+describe("formatConversion (tỉ lệ chuyển đổi của phễu)", () => {
+  it("làm tròn về phần trăm nguyên", () => {
+    expect(formatConversion(0.6667)).toBe("67%");
+    expect(formatConversion(1)).toBe("100%");
+    expect(formatConversion(0)).toBe("0%");
+  });
+
+  it("bước đầu tiên hoặc bước trước bằng 0 (API trả null) → không có tỉ lệ", () => {
+    expect(formatConversion(null)).toBeNull();
+  });
+});
+
+describe("parseTrackerView (nhớ lựa chọn Kanban/Bảng)", () => {
+  it("chỉ nhận đúng giá trị đã biết, còn lại về Kanban mặc định", () => {
+    expect(parseTrackerView("table")).toBe("table");
+    expect(parseTrackerView("kanban")).toBe("kanban");
+    expect(parseTrackerView(null)).toBe("kanban");
+    expect(parseTrackerView("grid")).toBe("kanban");
   });
 });
 

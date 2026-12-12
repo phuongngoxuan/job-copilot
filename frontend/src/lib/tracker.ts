@@ -58,6 +58,39 @@ export function groupByStatus(apps: Application[]): Record<ApplicationStatus, Ap
   return groups;
 }
 
+/** "2026-12-20" → "20/12". Tách chuỗi thay vì new Date() để ngày không lệch theo múi giờ. */
+export function shortDate(isoDate: string): string {
+  const [, month, day] = isoDate.split("-");
+  return `${day}/${month}`;
+}
+
+/** Tooltip ngày đầy đủ (ui-spec 3), cũng tách chuỗi vì lý do múi giờ như trên. */
+export function fullDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-");
+  return `${day}/${month}/${year}`;
+}
+
+/** Dạng bảng (T-025b): cùng thứ tự như đọc Kanban từ trái sang phải, từ trên xuống. */
+export function sortForTable(apps: Application[]): Application[] {
+  return Object.values(groupByStatus(apps)).flat();
+}
+
+const PERCENT = new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 0 });
+
+/** 0.6667 → "67%". null (bước đầu, hoặc bước trước = 0) → null để UI không hiện "0%" sai nghĩa. */
+export function formatConversion(rate: number | null): string | null {
+  // vi-VN chèn khoảng trắng không ngắt trước "%" ở một số trình duyệt → bỏ cho gọn và ổn định.
+  return rate === null ? null : PERCENT.format(rate).replace(/\s/g, "");
+}
+
+export const TRACKER_VIEWS = ["kanban", "table"] as const;
+export type TrackerView = (typeof TRACKER_VIEWS)[number];
+
+/** Giá trị đọc từ localStorage có thể là bất cứ gì (bản cũ, người sửa tay) → chỉ tin giá trị đã biết. */
+export function parseTrackerView(stored: string | null): TrackerView {
+  return TRACKER_VIEWS.find((v) => v === stored) ?? "kanban";
+}
+
 /** Bản sao danh sách với một thẻ đã đổi trạng thái — dùng cho cập nhật lạc quan trước khi server trả lời. */
 export function withStatus(
   apps: Application[],

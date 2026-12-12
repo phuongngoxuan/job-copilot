@@ -12,6 +12,22 @@ export const APPLICATION_STATUSES = [
 
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
+/** Một bước của phễu. Backend trả saved → offer theo thứ tự; rejected/ghosted là lối ra, không phải bước. */
+export interface FunnelStage {
+  status: ApplicationStatus;
+  /** Số đơn từng tới bước này (kể cả đơn đã đi tiếp hoặc bị từ chối sau đó). */
+  reached: number;
+  /** reached / reached của bước trước; null ở bước đầu hoặc khi bước trước = 0. */
+  conversion_rate: number | null;
+}
+
+export interface Funnel {
+  stages: FunnelStage[];
+  /** Số đơn đang ở từng trạng thái (backend luôn trả đủ 7 key). */
+  current: Record<ApplicationStatus, number>;
+  total: number;
+}
+
 export interface ApplicationJob {
   id: number;
   title: string | null;
