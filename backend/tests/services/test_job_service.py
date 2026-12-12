@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.ai.client import AIClient, BudgetExceeded, LLMError
 from app.ai.extract import PROMPT_VERSION, TASK, TOOL_NAME
 from app.core.config import Settings
-from app.db.models import Job
+from app.db.models import Job, JobStatusEvent
 from app.ingest.url_fetch import FetchError
 from app.schemas.job import JobCreate, JobFilters, JobUpdate
 from app.services import job_service
@@ -335,6 +335,24 @@ async def test_get_update_delete_job(db_session: AsyncSession) -> None:
     await delete_job(db_session, job.id)
     with pytest.raises(JobNotFoundError):
         await get_job(db_session, job.id)
+
+
+async def test_status_change_records_one_event_and_repeat_records_none(db_session: AsyncSession) -> None:
+    job = await _seed(db_session, "decided jd", title="D")
+
+    await update_job_status(db_session, job.id, JobUpdate(status="saved"))
+    # Same status again (double click on "Lưu"): not a decision, must not skew the KPI.
+    await update_job_status(db_session, job.id, JobUpdate(status="saved"))
+    await update_job_status(db_session, job.id, JobUpdate(status="ignored"))
+
+    events = (
+        await db_session.scalars(
+            select(JobStatusEvent).where(JobStatusEvent.job_id == job.id).order_by(JobStatusEvent.id)
+        )
+    ).all()
+    assert [(e.from_status, e.to_status) for e in events] == [("new", "saved"), ("saved", "ignored")]
+    # No should_apply suggestion exists yet (T-023), so nothing to compare against.
+    assert all(e.suggested_apply is None for e in events)
 
 
 async def test_get_missing_job_raises_not_found(db_session: AsyncSession) -> None:

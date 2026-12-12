@@ -101,6 +101,29 @@ class Job(Base):
     search_tsv: Mapped[str | None] = mapped_column(TSVECTOR, Computed(JOB_SEARCH_TSV_EXPR, persisted=True))
 
 
+class JobStatusEvent(Base):
+    """One Inbox triage change of a job (new → saved/ignored, …) — T-028, source of KPIs U1/U2.
+
+    Append-only, like application_events. U1 times job.created_at → its first event out of "new".
+    """
+
+    __tablename__ = "job_status_events"
+    __table_args__ = (
+        CheckConstraint(_in_check("to_status", JOB_STATUSES), name="ck_job_status_events_to_status"),
+    )
+    __mapper_args__ = {"eager_defaults": True}
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), index=True)
+    from_status: Mapped[str] = mapped_column(String(10))
+    to_status: Mapped[str] = mapped_column(String(10))
+    # The app's should_apply suggestion at decision time (U2: did the user agree?). A snapshot, not
+    # a join to jobs: re-analysing a JD later must not rewrite what the user was shown back then.
+    # Always NULL until scoring with should_apply exists (T-023).
+    suggested_apply: Mapped[bool | None]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 PROFILE_ID = 1
 
 

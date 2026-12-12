@@ -325,6 +325,16 @@ CREATE TABLE application_events (
   created_at     TIMESTAMPTZ DEFAULT now()
 );
 
+-- Lịch sử triage ở Inbox (T-028a) — nguồn cho KPI U1 (thời gian ra quyết định) và U2. Chỉ thêm.
+CREATE TABLE job_status_events (
+  id              SERIAL PRIMARY KEY,
+  job_id          INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+  from_status     VARCHAR(10) NOT NULL,     -- new | saved | ignored
+  to_status       VARCHAR(10) NOT NULL,
+  suggested_apply BOOLEAN,                  -- gợi ý should_apply lúc quyết định (NULL tới khi có T-023)
+  created_at      TIMESTAMPTZ DEFAULT now()
+);
+
 -- Tài liệu chuẩn bị phỏng vấn
 CREATE TABLE interview_preps (
   id          SERIAL PRIMARY KEY,
