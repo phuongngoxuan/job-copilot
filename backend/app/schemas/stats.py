@@ -1,4 +1,4 @@
-"""Response models for /api/stats (T-026a) — the Market page (ui-spec 4.6) and AI cost."""
+"""Response models for /api/stats — Market page (ui-spec 4.6, T-026a), AI cost, Salary (4.7, T-027a)."""
 
 from datetime import date
 
@@ -63,6 +63,30 @@ class LearnNextItem(BaseModel):
 class LearnNext(BaseModel):
     high_score_jobs: int
     items: list[LearnNextItem]
+
+
+class SalaryBand(BaseModel):
+    """P25/P50/P75 of JD salaries in million VND/month (T-027a). All None when n = 0."""
+
+    level: str | None  # None = every level together
+    n: int  # JDs with a concrete salary behind the numbers
+    p25: int | None
+    p50: int | None
+    p75: int | None
+    # n < LOW_CONFIDENCE_N: the UI warns "ít dữ liệu" instead of presenting it as a market price.
+    low_confidence: bool
+
+
+class SalaryStats(BaseModel):
+    skill: str | None  # normalized skill filter, None = all JDs
+    overall: SalaryBand
+    levels: list[SalaryBand]  # only levels that have data, junior → senior order
+
+
+class MyMarketRate(SalaryBand):
+    profile_skills: int  # skills in the profile; 0 → nothing to match, n is 0
+    # A JD counts when the user has at least this share of its required skills.
+    min_skill_match: float
 
 
 class AiCostDay(BaseModel):

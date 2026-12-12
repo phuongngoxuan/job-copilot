@@ -1,4 +1,6 @@
-"""HTTP layer for /api/stats (T-026a): query-param validation only; the SQL is in stats_service.
+"""HTTP layer for /api/stats (T-026a, salary T-027a): query-param validation only.
+
+The SQL lives in stats_service and salary_stats_service.
 
 Every endpoint is a read over the user's own data, so the only error is 422 for bad params.
 """
@@ -8,6 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.schemas import Level
 from app.db.session import get_db
 from app.schemas.stats import (
     MAX_COST_DAYS,
@@ -16,16 +19,20 @@ from app.schemas.stats import (
     AiCost,
     CategoryStats,
     LearnNext,
+    MyMarketRate,
+    SalaryStats,
     SkillsStats,
     SkillTrend,
 )
-from app.services import stats_service
+from app.services import salary_stats_service, stats_service
 
 router = APIRouter(prefix="/api/stats", tags=["stats"])
 
 Session = Annotated[AsyncSession, Depends(get_db)]
 Weeks = Annotated[int, Query(ge=1, le=MAX_WEEKS, description="Last N calendar weeks, this week included")]
 Role = Annotated[str | None, Query(max_length=100, description="Word that must appear in the JD title")]
+# Literal from the extraction schema → FastAPI answers 422 for a level that cannot exist.
+JobLevel = Annotated[Level | None, Query(description="Only JDs at this level")]
 
 
 @router.get("/skills", responses={422: {}})
@@ -56,6 +63,20 @@ async def get_company_type(session: Session, weeks: Weeks = 8, role: Role = None
 @router.get("/learn-next", responses={422: {}})
 async def get_learn_next(session: Session, weeks: Weeks = 8, role: Role = None) -> LearnNext:
     return await stats_service.get_learn_next(session, weeks=weeks, role=role)
+
+
+@router.get("/salary", responses={422: {}})
+async def get_salary(
+    session: Session,
+    level: JobLevel = None,
+    skill: Annotated[str | None, Query(max_length=100, description="Only JDs requiring this skill")] = None,
+) -> SalaryStats:
+    return await salary_stats_service.get_salary(session, level=level, skill=skill)
+
+
+@router.get("/my-market-rate", responses={422: {}})
+async def get_my_market_rate(session: Session, level: JobLevel = None) -> MyMarketRate:
+    return await salary_stats_service.get_my_market_rate(session, level=level)
 
 
 @router.get("/ai-cost", responses={422: {}})
