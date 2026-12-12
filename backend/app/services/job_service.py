@@ -26,7 +26,7 @@ from app.ai.client import AIClient, BudgetExceeded, LLMError
 from app.ai.extract import PROMPT_VERSION, ExtractionError, extract_job
 from app.ai.salary import parse_usd_amounts
 from app.ai.schemas import JobExtraction
-from app.db.models import Job
+from app.db.models import Job, JobStatusEvent
 from app.ingest.url_fetch import PASTE_HINT, FetchError, fetch_url_text
 from app.schemas.job import JobCreate, JobDetail, JobFilters, JobIngestResult, JobPage, JobSummary, JobUpdate
 from app.services.skill_normalizer import normalize, normalize_one
@@ -182,7 +182,11 @@ async def get_job(session: AsyncSession, job_id: int) -> JobDetail:
 
 async def update_job_status(session: AsyncSession, job_id: int, data: JobUpdate) -> JobDetail:
     job = await _get_or_raise(session, job_id)
-    job.status = data.status
+    # Only a real change is a decision: re-sending the same status (double click, retry) would
+    # otherwise add events that skew the triage KPIs (T-028).
+    if data.status != job.status:
+        session.add(JobStatusEvent(job_id=job.id, from_status=job.status, to_status=data.status))
+        job.status = data.status
     await session.commit()
     return JobDetail.model_validate(job)
 

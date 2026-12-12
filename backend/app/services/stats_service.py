@@ -40,7 +40,7 @@ logger = logging.getLogger(__name__)
 VN_TZ_NAME = "Asia/Ho_Chi_Minh"
 # Fixed offset for "today" in Python: Vietnam has no DST, and zoneinfo would need the tzdata
 # package on Windows just to learn the same +7.
-_VN_TZ = timezone(timedelta(hours=7))
+VN_TZ = timezone(timedelta(hours=7))
 
 TOP_SKILLS = 20
 LEARN_NEXT_COUNT = 3
@@ -53,7 +53,7 @@ COMPANY_TYPES: tuple[str, ...] = get_args(CompanyType)
 
 
 def vn_today() -> date:
-    return datetime.now(_VN_TZ).date()
+    return datetime.now(VN_TZ).date()
 
 
 def window_start(weeks: int, today: date) -> date:

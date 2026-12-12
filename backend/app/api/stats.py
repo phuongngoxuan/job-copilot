@@ -1,6 +1,6 @@
-"""HTTP layer for /api/stats (T-026a, salary T-027a): query-param validation only.
+"""HTTP layer for /api/stats (T-026a, salary T-027a, KPIs T-028a): query-param validation only.
 
-The SQL lives in stats_service and salary_stats_service.
+The SQL lives in stats_service, salary_stats_service and kpi_service.
 
 Every endpoint is a read over the user's own data, so the only error is 422 for bad params.
 """
@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.schemas import Level
 from app.db.session import get_db
+from app.schemas.kpi import MIN_KPI_WEEKS, Kpis
 from app.schemas.stats import (
     MAX_COST_DAYS,
     MAX_TREND_SKILLS,
@@ -24,7 +25,7 @@ from app.schemas.stats import (
     SkillsStats,
     SkillTrend,
 )
-from app.services import salary_stats_service, stats_service
+from app.services import kpi_service, salary_stats_service, stats_service
 
 router = APIRouter(prefix="/api/stats", tags=["stats"])
 
@@ -77,6 +78,14 @@ async def get_salary(
 @router.get("/my-market-rate", responses={422: {}})
 async def get_my_market_rate(session: Session, level: JobLevel = None) -> MyMarketRate:
     return await salary_stats_service.get_my_market_rate(session, level=level)
+
+
+@router.get("/kpi", responses={422: {}})
+async def get_kpis(
+    session: Session,
+    weeks: Annotated[int, Query(ge=MIN_KPI_WEEKS, le=MAX_WEEKS, description="Sparkline length in weeks")] = 8,
+) -> Kpis:
+    return await kpi_service.get_kpis(session, weeks=weeks)
 
 
 @router.get("/ai-cost", responses={422: {}})
